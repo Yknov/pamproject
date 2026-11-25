@@ -6,6 +6,10 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.LocalDrink
+import androidx.compose.material.icons.filled.Restaurant
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -27,7 +31,6 @@ internal fun FoodImagePlaceholder(
     category: String,
     modifier: Modifier = Modifier,
     showLabel: Boolean = true,
-    emojiStyleLarge: Boolean = false,
 ) {
     Surface(
         modifier = modifier,
@@ -39,12 +42,13 @@ internal fun FoodImagePlaceholder(
         shape = RoundedCornerShape(12.dp),
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-            Text(
-                text = if (category == "Minuman") "🥤" else "🍲",
-                style = if (emojiStyleLarge) {
-                    MaterialTheme.typography.headlineLarge
+            Icon(
+                imageVector = if (category == "Minuman") Icons.Filled.LocalDrink else Icons.Filled.Restaurant,
+                contentDescription = null,
+                tint = if (category == "Minuman") {
+                    MaterialTheme.colorScheme.onTertiaryContainer
                 } else {
-                    MaterialTheme.typography.titleLarge
+                    MaterialTheme.colorScheme.onPrimaryContainer
                 },
             )
             if (showLabel) {

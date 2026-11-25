@@ -52,14 +52,16 @@ pamproject/
 │       │   ├── java/yk/example/pamproject/
 │       │   │   ├── MainActivity.kt                # Activity utama; entry point UI Compose
 │       │   │   ├── navigation/                    # Route/NavHost aplikasi
-│       │   │   ├── data/                          # Sumber data dan implementasi repository (kerangka)
+│       │   │   ├── di/                            # AppContainer dan ViewModelProvider.Factory
+│       │   │   ├── data/                          # Sumber data dan implementasi repository
 │       │   │   │   ├── remote/supabase/           # Konfigurasi client dan pemilihan repository Supabase/dummy
 │       │   │   │   ├── auth/                      # Data autentikasi
 │       │   │   │   ├── profile/                   # Data profil
 │       │   │   │   ├── catalog/                   # Data katalog/menu
 │       │   │   │   ├── stands/                    # Data stand kantin
 │       │   │   │   └── reviews/                   # Data rating/ulasan
-│       │   │   ├── domain/                        # Model dan kontrak bisnis (kerangka)
+│       │   │   ├── domain/                        # Model dan kontrak bisnis
+│       │   │   │   ├── common/                    # Error dengan pesan aman untuk pengguna
 │       │   │   │   ├── auth/{model,repository,usecase}/
 │       │   │   │   ├── profile/{model,repository,usecase}/
 │       │   │   │   ├── catalog/{model,repository,usecase}/
@@ -68,12 +70,13 @@ pamproject/
 │       │   │   └── ui/                            # Tampilan dikelompokkan per fitur
 │       │   │       ├── theme/                     # Warna, typography, dan tema Compose
 │       │   │       ├── components/                # Komponen UI lintas fitur
+│       │   │       ├── util/                      # Mapping error teknis ke pesan pengguna
 │       │   │       ├── auth/                      # Login dan register
 │       │   │       ├── profile/                   # Profil dan edit profil
 │       │   │       ├── home/{user,admin}/         # Beranda dan dashboard berdasarkan role
 │       │   │       ├── catalog/{list,detail,form,components}/
 │       │   │       ├── stands/{list,detail,form}/
-│       │   │       └── reviews/{list,detail,form,components}/
+│       │   │       └── reviews/{list,detail,form}/
 │       │   └── res/                               # Resource Android
 │       │       ├── drawable/                      # Gambar statis dan drawable
 │       │       ├── mipmap-*/                      # Ikon launcher berbagai ukuran
@@ -90,7 +93,11 @@ pamproject/
 
 Folder `data`, `domain`, dan subfolder yang belum memiliki file berisi `.gitkeep`. Saat logic mulai dibuat, repository implementation berada di `data`, kontrak repository/model berada di `domain`, sedangkan ViewModel dan state UI diletakkan dekat tampilan fitur terkait.
 
+Arsitektur memakai MVVM + Repository. ViewModel menerima repository lewat `CanteenViewModelFactory`, mengekspos `StateFlow` immutable, dan UI mengamatinya dengan `collectAsStateWithLifecycle()`. Seleksi menu/stand disimpan sebagai argumen navigasi agar tetap ada saat proses aplikasi dimulai ulang.
+
 Modul Manajemen Stand Kantin memakai route `StandList`, `StandDetail`, dan `StandForm`. Daftar stand dapat dilihat semua pengguna; tambah, ubah, dan hapus stand hanya tersedia untuk admin dan dijaga kembali oleh RLS Supabase.
+
+Modul Rating & Ulasan memakai route `Reviews?menuId`, `ReviewDetail/{reviewId}?menuId`, dan `ReviewForm?menuId&reviewId`. Tombol "Lihat ulasan" di detail menu mengarah ke daftar ulasan sesuai `menu.id`, dan dari halaman tersebut user dapat menambah ulasan untuk menu itu. Setiap user hanya dapat memiliki satu ulasan per menu: setelah ulasan dibuat, tombol tulis disembunyikan dan user hanya dapat mengedit atau menghapus ulasannya sendiri. Semua role dapat melihat ulasan; menulis, mengedit, dan menghapus hanya tersedia untuk user dan dijaga di UI, navigasi, serta filter `author_id` di Supabase. Form katalog menyediakan dropdown kategori Makanan/Minuman.
 
 ## Asset
 
@@ -102,6 +109,12 @@ Buka folder project ini di Android Studio, lakukan Gradle Sync, lalu jalankan ko
 
 ```bash
 ./gradlew assembleDebug
+```
+
+Unit test ViewModel dan repository:
+
+```bash
+./gradlew testDebugUnitTest
 ```
 
 Untuk install, perangkat Android harus terdeteksi oleh `adb devices`, kemudian jalankan:

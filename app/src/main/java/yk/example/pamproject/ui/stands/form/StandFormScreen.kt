@@ -18,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import yk.example.pamproject.ui.components.CanteenScaffold
 import yk.example.pamproject.ui.components.InfoPanel
+import yk.example.pamproject.ui.components.LoadingIndicator
 import yk.example.pamproject.ui.components.PageIntro
 import yk.example.pamproject.ui.components.PrimaryAction
 
@@ -45,6 +46,9 @@ fun StandFormScreen(
                 if (uiState.isEditing) "Perbarui stand" else "Stand baru",
                 "Lengkapi informasi stand kantin.",
             )
+            if (uiState.isLoading) {
+                LoadingIndicator("Memuat stand...")
+            }
             OutlinedTextField(
                 value = uiState.name,
                 onValueChange = onNameChange,

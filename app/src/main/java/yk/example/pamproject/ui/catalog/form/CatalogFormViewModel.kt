@@ -9,21 +9,16 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import yk.example.pamproject.data.remote.supabase.RepositoryProvider
 import yk.example.pamproject.domain.catalog.model.Menu
 import yk.example.pamproject.domain.catalog.repository.CatalogRepository
 import yk.example.pamproject.domain.stands.model.Stand
 import yk.example.pamproject.domain.stands.repository.StandRepository
+import yk.example.pamproject.ui.util.userMessage
 
 class CatalogFormViewModel(
     private val catalogRepository: CatalogRepository,
     private val standRepository: StandRepository,
 ) : ViewModel() {
-
-    constructor() : this(
-        RepositoryProvider.catalogRepository,
-        RepositoryProvider.standRepository,
-    )
 
     private val _uiState = MutableStateFlow(CatalogFormUiState())
     val uiState: StateFlow<CatalogFormUiState> = _uiState.asStateFlow()
@@ -75,7 +70,7 @@ class CatalogFormViewModel(
                 _uiState.update {
                     it.copy(
                         isLoading = false,
-                        errorMessage = error.message ?: "Gagal memuat menu.",
+                        errorMessage = userMessage(error, "Gagal memuat menu."),
                     )
                 }
             }
@@ -100,9 +95,7 @@ class CatalogFormViewModel(
             .onFailure { error ->
                 _uiState.update { state ->
                     state.copy(
-                        errorMessage = state.errorMessage
-                            ?: error.message
-                            ?: "Gagal memuat daftar stand.",
+                        errorMessage = state.errorMessage ?: userMessage(error, "Gagal memuat daftar stand."),
                     )
                 }
             }
@@ -118,6 +111,10 @@ class CatalogFormViewModel(
 
     fun onDescriptionChange(value: String) {
         _uiState.update { it.copy(description = value, errorMessage = null) }
+    }
+
+    fun onCategoryChange(value: String) {
+        _uiState.update { it.copy(category = value) }
     }
 
     fun onStandChange(value: String) {
@@ -147,8 +144,7 @@ class CatalogFormViewModel(
                 _uiState.update {
                     it.copy(
                         isSaving = false,
-                        errorMessage = standResult.exceptionOrNull()?.message
-                            ?: "Gagal menyiapkan stand.",
+                        errorMessage = userMessage(standResult.exceptionOrNull(), "Gagal menyiapkan stand."),
                     )
                 }
                 return@launch
@@ -172,7 +168,7 @@ class CatalogFormViewModel(
                 _uiState.update {
                     it.copy(
                         isSaving = false,
-                        errorMessage = error.message ?: "Gagal menyimpan menu.",
+                        errorMessage = userMessage(error, "Gagal menyimpan menu."),
                     )
                 }
             }

@@ -1,376 +1,309 @@
 -- ============================================================
--- CanteenKu — Supabase schema
--- Cara pakai: Supabase Dashboard -> SQL Editor -> New query -> paste -> Run
--- Scope: profil/auth, stand, katalog menu + gambar, rating/ulasan
+-- CANTEEN APP
+-- DATABASE MIGRATION - EXISTING SUPABASE DATABASE
+-- Safe approach: preserve existing data
 -- ============================================================
 
--- ------------------------------------------------------------
--- 1. Tabel
--- ------------------------------------------------------------
+CREATE EXTENSION IF NOT EXISTS pgcrypto;
 
-create table if not exists public.profiles (
-  id uuid primary key references auth.users(id) on delete cascade,
-  email text not null unique,
-  name text not null,
-  phone text not null default '',
-  role text not null default 'user' check (role in ('user', 'admin')),
-  created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now()
+-- ============================================================
+-- 1. EXISTING TABLES
+-- profiles, stands, menus, reviews, wallets,
+-- balance_transactions
+-- Tidak dibuat ulang karena sudah tersedia.
+-- ============================================================
+
+
+-- ============================================================
+-- 2. ORDERS
+-- Modul: Pemesanan & Status Antrean
+-- ============================================================
+
+CREATE TABLE IF NOT EXISTS public.orders (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+
+    user_id uuid NOT NULL
+        REFERENCES public.profiles(id),
+
+    stand_id uuid NOT NULL
+        REFERENCES public.stands(id),
+
+    queue_number integer,
+
+    total_amount integer NOT NULL DEFAULT 0
+        CHECK (total_amount >= 0),
+
+    status text NOT NULL DEFAULT 'pending'
+        CHECK (status IN (
+            'pending',
+            'confirmed',
+            'preparing',
+            'ready',
+            'completed',
+            'cancelled'
+        )),
+
+    payment_method text NOT NULL DEFAULT 'cash'
+        CHECK (payment_method IN ('cash', 'wallet')),
+
+    payment_status text NOT NULL DEFAULT 'unpaid'
+        CHECK (payment_status IN ('unpaid', 'paid', 'refunded')),
+
+    notes text NOT NULL DEFAULT '',
+
+    created_at timestamptz NOT NULL DEFAULT now(),
+    updated_at timestamptz NOT NULL DEFAULT now(),
+
+    CONSTRAINT unique_stand_queue
+        UNIQUE (stand_id, queue_number)
 );
 
-create table if not exists public.stands (
-  id uuid primary key default gen_random_uuid(),
-  name text not null unique,
-  description text not null default '',
-  created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now()
+
+-- ============================================================
+-- 3. ORDER ITEMS
+-- Modul: Detail Pemesanan
+-- ============================================================
+
+CREATE TABLE IF NOT EXISTS public.order_items (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+
+    order_id uuid NOT NULL
+        REFERENCES public.orders(id) ON DELETE CASCADE,
+
+    menu_id uuid NOT NULL
+        REFERENCES public.menus(id),
+
+    quantity integer NOT NULL CHECK (quantity > 0),
+
+    unit_price integer NOT NULL CHECK (unit_price >= 0),
+
+    subtotal integer NOT NULL CHECK (subtotal >= 0),
+
+    created_at timestamptz NOT NULL DEFAULT now()
 );
 
-create table if not exists public.menus (
-  id uuid primary key default gen_random_uuid(),
-  name text not null,
-  stand_id uuid not null references public.stands(id) on delete cascade,
-  price integer not null check (price >= 0),
-  category text not null default 'Lainnya',
-  description text not null default '',
-  image_uri text,
-  is_available boolean not null default true,
-  created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now(),
-  unique (stand_id, name)
+
+-- ============================================================
+-- 4. FAVORITES
+-- Modul: Menu Favorit
+-- ============================================================
+
+CREATE TABLE IF NOT EXISTS public.favorites (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+
+    user_id uuid NOT NULL
+        REFERENCES public.profiles(id) ON DELETE CASCADE,
+
+    menu_id uuid NOT NULL
+        REFERENCES public.menus(id) ON DELETE CASCADE,
+
+    created_at timestamptz NOT NULL DEFAULT now(),
+
+    CONSTRAINT unique_user_favorite
+        UNIQUE (user_id, menu_id)
 );
 
-create table if not exists public.reviews (
-  id uuid primary key default gen_random_uuid(),
-  menu_id uuid not null references public.menus(id) on delete cascade,
-  author_id uuid references public.profiles(id) on delete set null,
-  author_name text not null,
-  stars integer not null check (stars between 1 and 5),
-  comment text not null,
-  created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now()
+
+-- ============================================================
+-- 5. SUBSCRIPTIONS
+-- Modul: Langganan Stand Kantin
+-- ============================================================
+
+CREATE TABLE IF NOT EXISTS public.subscriptions (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+
+    user_id uuid NOT NULL
+        REFERENCES public.profiles(id) ON DELETE CASCADE,
+
+    stand_id uuid NOT NULL
+        REFERENCES public.stands(id) ON DELETE CASCADE,
+
+    status text NOT NULL DEFAULT 'active'
+        CHECK (status IN ('active', 'cancelled')),
+
+    created_at timestamptz NOT NULL DEFAULT now(),
+    updated_at timestamptz NOT NULL DEFAULT now(),
+
+    CONSTRAINT unique_user_subscription
+        UNIQUE (user_id, stand_id)
 );
 
-create index if not exists menus_stand_id_idx on public.menus(stand_id);
-create index if not exists reviews_menu_id_idx on public.reviews(menu_id);
-create index if not exists reviews_author_id_idx on public.reviews(author_id);
 
--- ------------------------------------------------------------
--- 2. Fungsi & trigger
--- ------------------------------------------------------------
+-- ============================================================
+-- 6. BALANCE TRANSACTIONS
+-- Penyesuaian: Menghubungkan transaksi dengan pesanan
+-- ============================================================
 
-create or replace function public.set_updated_at()
-returns trigger
-language plpgsql
-as $$
-begin
-  new.updated_at = now();
-  return new;
-end;
+ALTER TABLE public.balance_transactions
+ADD COLUMN IF NOT EXISTS order_id uuid;
+
+-- Tambahkan foreign key jika belum tersedia.
+
+DO $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1
+        FROM pg_constraint
+        WHERE conname = 'balance_transactions_order_id_fkey'
+          AND conrelid = 'public.balance_transactions'::regclass
+    ) THEN
+        ALTER TABLE public.balance_transactions
+        ADD CONSTRAINT balance_transactions_order_id_fkey
+        FOREIGN KEY (order_id)
+        REFERENCES public.orders(id)
+        ON DELETE SET NULL;
+    END IF;
+END;
 $$;
 
-drop trigger if exists profiles_set_updated_at on public.profiles;
-create trigger profiles_set_updated_at
-before update on public.profiles
-for each row execute function public.set_updated_at();
 
-drop trigger if exists stands_set_updated_at on public.stands;
-create trigger stands_set_updated_at
-before update on public.stands
-for each row execute function public.set_updated_at();
+-- ============================================================
+-- 7. UNIQUE REVIEW
+-- Satu user hanya satu review per menu
+-- ============================================================
 
-drop trigger if exists menus_set_updated_at on public.menus;
-create trigger menus_set_updated_at
-before update on public.menus
-for each row execute function public.set_updated_at();
+CREATE UNIQUE INDEX IF NOT EXISTS unique_user_menu_review
+ON public.reviews(menu_id, author_id)
+WHERE author_id IS NOT NULL;
 
-drop trigger if exists reviews_set_updated_at on public.reviews;
-create trigger reviews_set_updated_at
-before update on public.reviews
-for each row execute function public.set_updated_at();
 
--- Cek role admin. SECURITY DEFINER supaya tidak terkena RLS berulang.
-create or replace function public.is_admin()
-returns boolean
-language sql
-stable
-security definer
-set search_path = public
-as $$
-  select exists (
-    select 1
-    from public.profiles p
-    where p.id = auth.uid() and p.role = 'admin'
-  );
+-- ============================================================
+-- 8. UPDATED_AT FUNCTION
+-- ============================================================
+
+CREATE OR REPLACE FUNCTION public.set_updated_at()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+AS $$
+BEGIN
+    NEW.updated_at = now();
+    RETURN NEW;
+END;
 $$;
 
--- Buat profil otomatis saat user register via Supabase Auth.
-create or replace function public.handle_new_user()
-returns trigger
-language plpgsql
-security definer
-set search_path = public
-as $$
-begin
-  insert into public.profiles (id, email, name, phone, role)
-  values (
-    new.id,
-    new.email,
-    coalesce(
-      nullif(new.raw_user_meta_data ->> 'name', ''),
-      nullif(split_part(coalesce(new.email, ''), '@', 1), ''),
-      'Pengguna'
-    ),
-    coalesce(new.raw_user_meta_data ->> 'phone', ''),
-    'user'
-  )
-  on conflict (id) do nothing;
 
-  return new;
-end;
-$$;
+-- ============================================================
+-- 9. UPDATED_AT TRIGGERS
+-- Drop and recreate agar aman dijalankan ulang
+-- ============================================================
 
-drop trigger if exists on_auth_user_created on auth.users;
-create trigger on_auth_user_created
-after insert on auth.users
-for each row execute function public.handle_new_user();
+DROP TRIGGER IF EXISTS set_profiles_updated_at
+ON public.profiles;
 
--- Nama penulis ulasan diambil dari profil, bukan dipercaya dari client.
-create or replace function public.set_review_author()
-returns trigger
-language plpgsql
-security definer
-set search_path = public
-as $$
-begin
-  if new.author_id is not null then
-    select p.name
-    into new.author_name
-    from public.profiles p
-    where p.id = new.author_id;
+CREATE TRIGGER set_profiles_updated_at
+BEFORE UPDATE ON public.profiles
+FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
 
-    if new.author_name is null then
-      raise exception 'Profil penulis tidak ditemukan';
-    end if;
-  end if;
 
-  return new;
-end;
-$$;
+DROP TRIGGER IF EXISTS set_stands_updated_at
+ON public.stands;
 
-drop trigger if exists reviews_set_author on public.reviews;
-create trigger reviews_set_author
-before insert or update of author_id, author_name on public.reviews
-for each row execute function public.set_review_author();
+CREATE TRIGGER set_stands_updated_at
+BEFORE UPDATE ON public.stands
+FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
 
--- User biasa tidak bisa mengubah role dirinya sendiri.
--- auth.uid() null = dijalankan dari SQL Editor, boleh untuk promosi admin.
-create or replace function public.guard_profile_role()
-returns trigger
-language plpgsql
-security definer
-set search_path = public
-as $$
-begin
-  if auth.uid() is not null
-     and not public.is_admin()
-     and new.role is distinct from old.role then
-    new.role := old.role;
-  end if;
 
-  return new;
-end;
-$$;
+DROP TRIGGER IF EXISTS set_menus_updated_at
+ON public.menus;
 
-drop trigger if exists profiles_guard_role on public.profiles;
-create trigger profiles_guard_role
-before update on public.profiles
-for each row execute function public.guard_profile_role();
+CREATE TRIGGER set_menus_updated_at
+BEFORE UPDATE ON public.menus
+FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
 
--- ------------------------------------------------------------
--- 3. Row Level Security
--- ------------------------------------------------------------
 
-alter table public.profiles enable row level security;
-alter table public.stands   enable row level security;
-alter table public.menus    enable row level security;
-alter table public.reviews  enable row level security;
+DROP TRIGGER IF EXISTS set_reviews_updated_at
+ON public.reviews;
 
--- Profil: hanya pemiliknya / admin yang bisa lihat & ubah.
-drop policy if exists "profile_select_own_or_admin" on public.profiles;
-create policy "profile_select_own_or_admin"
-on public.profiles for select to authenticated
-using (id = auth.uid() or public.is_admin());
+CREATE TRIGGER set_reviews_updated_at
+BEFORE UPDATE ON public.reviews
+FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
 
-drop policy if exists "profile_update_own_or_admin" on public.profiles;
-create policy "profile_update_own_or_admin"
-on public.profiles for update to authenticated
-using (id = auth.uid() or public.is_admin())
-with check (id = auth.uid() or public.is_admin());
 
--- Stand & menu: boleh dibaca semua, ditulis admin saja.
-drop policy if exists "stand_select_public" on public.stands;
-create policy "stand_select_public"
-on public.stands for select to anon, authenticated
-using (true);
+DROP TRIGGER IF EXISTS set_wallets_updated_at
+ON public.wallets;
 
-drop policy if exists "stand_write_admin" on public.stands;
-create policy "stand_write_admin"
-on public.stands for all to authenticated
-using (public.is_admin())
-with check (public.is_admin());
+CREATE TRIGGER set_wallets_updated_at
+BEFORE UPDATE ON public.wallets
+FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
 
-drop policy if exists "menu_select_public" on public.menus;
-create policy "menu_select_public"
-on public.menus for select to anon, authenticated
-using (true);
 
-drop policy if exists "menu_write_admin" on public.menus;
-create policy "menu_write_admin"
-on public.menus for all to authenticated
-using (public.is_admin())
-with check (public.is_admin());
+DROP TRIGGER IF EXISTS set_orders_updated_at
+ON public.orders;
 
--- Ulasan: boleh dibaca semua; dibuat/diubah/dihapus penulisnya atau admin.
-drop policy if exists "review_select_public" on public.reviews;
-create policy "review_select_public"
-on public.reviews for select to anon, authenticated
-using (true);
+CREATE TRIGGER set_orders_updated_at
+BEFORE UPDATE ON public.orders
+FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
 
-drop policy if exists "review_insert_owner_or_admin" on public.reviews;
-create policy "review_insert_owner_or_admin"
-on public.reviews for insert to authenticated
-with check (author_id = auth.uid() or public.is_admin());
 
-drop policy if exists "review_update_owner_or_admin" on public.reviews;
-create policy "review_update_owner_or_admin"
-on public.reviews for update to authenticated
-using (author_id = auth.uid() or public.is_admin())
-with check (author_id = auth.uid() or public.is_admin());
+DROP TRIGGER IF EXISTS set_subscriptions_updated_at
+ON public.subscriptions;
 
-drop policy if exists "review_delete_owner_or_admin" on public.reviews;
-create policy "review_delete_owner_or_admin"
-on public.reviews for delete to authenticated
-using (author_id = auth.uid() or public.is_admin());
+CREATE TRIGGER set_subscriptions_updated_at
+BEFORE UPDATE ON public.subscriptions
+FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
 
--- ------------------------------------------------------------
--- 4. Storage bucket untuk gambar menu
--- ------------------------------------------------------------
 
-insert into storage.buckets (id, name, public)
-values ('menu-images', 'menu-images', true)
-on conflict (id) do update set public = true;
+-- ============================================================
+-- 10. INDEXES
+-- ============================================================
 
-drop policy if exists "menu_images_public_read" on storage.objects;
-create policy "menu_images_public_read"
-on storage.objects for select to public
-using (bucket_id = 'menu-images');
+CREATE INDEX IF NOT EXISTS idx_menus_stand_id
+ON public.menus(stand_id);
 
-drop policy if exists "menu_images_admin_insert" on storage.objects;
-create policy "menu_images_admin_insert"
-on storage.objects for insert to authenticated
-with check (bucket_id = 'menu-images' and public.is_admin());
+CREATE INDEX IF NOT EXISTS idx_reviews_menu_id
+ON public.reviews(menu_id);
 
-drop policy if exists "menu_images_admin_update" on storage.objects;
-create policy "menu_images_admin_update"
-on storage.objects for update to authenticated
-using (bucket_id = 'menu-images' and public.is_admin())
-with check (bucket_id = 'menu-images' and public.is_admin());
+CREATE INDEX IF NOT EXISTS idx_reviews_author_id
+ON public.reviews(author_id);
 
-drop policy if exists "menu_images_admin_delete" on storage.objects;
-create policy "menu_images_admin_delete"
-on storage.objects for delete to authenticated
-using (bucket_id = 'menu-images' and public.is_admin());
+CREATE INDEX IF NOT EXISTS idx_orders_user_id
+ON public.orders(user_id);
 
--- ------------------------------------------------------------
--- 5. View yang siap dipetakan ke model Kotlin
--- ------------------------------------------------------------
+CREATE INDEX IF NOT EXISTS idx_orders_stand_id
+ON public.orders(stand_id);
 
-drop view if exists public.catalog_menu;
-create view public.catalog_menu as
-select
-  m.id,
-  m.name,
-  s.name as stand,
-  m.price::text as price,
-  m.category,
-  m.description,
-  m.image_uri as image_uri,
-  coalesce(round(avg(r.stars)::numeric, 1), 0.0) as average_rating,
-  count(r.id) as review_count
-from public.menus m
-join public.stands s on s.id = m.stand_id
-left join public.reviews r on r.menu_id = m.id
-where m.is_available
-group by
-  m.id, m.name, s.name, m.price,
-  m.category, m.description, m.image_uri, m.is_available;
+CREATE INDEX IF NOT EXISTS idx_orders_status
+ON public.orders(status);
 
-drop view if exists public.review_feed;
-create view public.review_feed as
-select
-  r.id,
-  m.name as dish,
-  r.author_name as author,
-  r.stars,
-  r.comment,
-  r.created_at
-from public.reviews r
-join public.menus m on m.id = r.menu_id;
+CREATE INDEX IF NOT EXISTS idx_orders_created_at
+ON public.orders(created_at DESC);
 
-grant usage on schema public to anon, authenticated;
+CREATE INDEX IF NOT EXISTS idx_order_items_order_id
+ON public.order_items(order_id);
 
-grant select on public.stands, public.menus, public.reviews to anon;
+CREATE INDEX IF NOT EXISTS idx_order_items_menu_id
+ON public.order_items(menu_id);
 
-grant select, insert, update, delete
-on public.stands, public.menus, public.reviews
-to authenticated;
+CREATE INDEX IF NOT EXISTS idx_favorites_user_id
+ON public.favorites(user_id);
 
-grant select, update on public.profiles to authenticated;
+CREATE INDEX IF NOT EXISTS idx_subscriptions_user_id
+ON public.subscriptions(user_id);
 
-grant select on public.catalog_menu, public.review_feed to anon, authenticated;
+CREATE INDEX IF NOT EXISTS idx_subscriptions_stand_id
+ON public.subscriptions(stand_id);
 
-grant execute on function public.is_admin() to anon, authenticated;
+CREATE INDEX IF NOT EXISTS idx_balance_transactions_user_id
+ON public.balance_transactions(user_id);
 
--- ------------------------------------------------------------
--- 6. Data contoh
--- ------------------------------------------------------------
+CREATE INDEX IF NOT EXISTS idx_balance_transactions_order_id
+ON public.balance_transactions(order_id);
 
-insert into public.stands (name, description)
-values
-  ('Stand A', 'Makanan utama'),
-  ('Stand B', 'Minuman dan snack')
-on conflict (name) do nothing;
+CREATE INDEX IF NOT EXISTS idx_balance_transactions_created_at
+ON public.balance_transactions(created_at DESC);
 
-insert into public.menus
-  (name, stand_id, price, category, description, image_uri)
-select
-  m.name, s.id, m.price, m.category, m.description, m.image_uri
-from (
-  values
-    ('Nasi Goreng',  'Stand A', 18000, 'Makanan', 'Nasi goreng telur', null::text),
-    ('Ayam Bakar',   'Stand A', 22000, 'Makanan', 'Ayam bakar kecap',  null::text),
-    ('Es Teh Manis', 'Stand B',  5000, 'Minuman', 'Es teh manis',       null::text)
-) as m(name, stand, price, category, description, image_uri)
-join public.stands s on s.name = m.stand
-on conflict (stand_id, name) do nothing;
 
-insert into public.reviews
-  (menu_id, author_id, author_name, stars, comment)
-select
-  m.id, null::uuid, 'Pengguna Contoh', 5, 'Enak dan porsinya cukup.'
-from public.menus m
-where m.name = 'Nasi Goreng'
-  and not exists (
-    select 1
-    from public.reviews r
-    where r.menu_id = m.id and r.author_name = 'Pengguna Contoh'
-  );
+-- ============================================================
+-- 11. ENABLE RLS
+-- Tidak mengubah policy yang sudah ada.
+-- ============================================================
 
--- ------------------------------------------------------------
--- 7. Cara jadikan user menjadi admin
---    Jalankan setelah user register lewat Supabase Auth:
--- ------------------------------------------------------------
--- update public.profiles
--- set role = 'admin'
--- where email = 'admin@canteenku.id';
+ALTER TABLE public.orders ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.order_items ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.favorites ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.subscriptions ENABLE ROW LEVEL SECURITY;
+
+
+-- ============================================================
+-- MIGRATION COMPLETED
+-- ============================================================

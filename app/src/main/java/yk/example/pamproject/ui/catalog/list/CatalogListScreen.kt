@@ -12,7 +12,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
@@ -28,7 +31,9 @@ import yk.example.pamproject.navigation.AppDestination
 import yk.example.pamproject.ui.catalog.components.MenuImageThumbnail
 import yk.example.pamproject.ui.components.CanteenNavItem
 import yk.example.pamproject.ui.components.CanteenScaffold
+import yk.example.pamproject.ui.components.EmptyState
 import yk.example.pamproject.ui.components.InfoPanel
+import yk.example.pamproject.ui.components.LoadingIndicator
 import yk.example.pamproject.ui.components.PageIntro
 import yk.example.pamproject.ui.components.PrimaryAction
 
@@ -88,17 +93,20 @@ fun CatalogListScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            items(uiState.menus) { menu ->
-                MenuListRow(menu = menu, onClick = { onOpenMenu(menu.name) })
-            }
-            if (uiState.errorMessage != null) {
+            if (uiState.isLoading) {
+                item { LoadingIndicator("Memuat menu...") }
+            } else if (uiState.errorMessage != null) {
                 item { InfoPanel("Gagal memuat menu", uiState.errorMessage) }
-            } else if (uiState.menus.isEmpty() && !uiState.isLoading) {
+            } else if (uiState.menus.isEmpty()) {
                 item {
-                    InfoPanel(
-                        "Menu tidak ditemukan",
-                        "Coba kata kunci atau kategori yang berbeda.",
+                    EmptyState(
+                        title = "Menu tidak ditemukan",
+                        message = "Coba kata kunci atau kategori yang berbeda.",
                     )
+                }
+            } else {
+                items(uiState.menus) { menu ->
+                    MenuListRow(menu = menu, onClick = { onOpenMenu(menu.name) })
                 }
             }
         }
@@ -142,7 +150,11 @@ private fun MenuListRow(menu: Menu, onClick: () -> Unit) {
                     color = MaterialTheme.colorScheme.primary,
                 )
             }
-            Text("›", style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.primary)
+            Icon(
+                imageVector = Icons.Filled.ChevronRight,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+            )
         }
     }
 }

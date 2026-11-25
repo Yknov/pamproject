@@ -7,6 +7,7 @@ data class CatalogFormUiState(
     val price: String = "",
     val description: String = "",
     val category: String = "Makanan",
+    val categoryOptions: List<String> = listOf("Makanan", "Minuman"),
     val stand: String = "",
     val standId: String = "",
     val standOptions: List<String> = emptyList(),

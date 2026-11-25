@@ -5,9 +5,8 @@ import yk.example.pamproject.navigation.AppDestination
 
 data class SessionUiState(
     val session: UserSession? = null,
-    val selectedItem: String = "",
-    val isEditingCatalog: Boolean = false,
     val isSessionChecked: Boolean = false,
+    val errorMessage: String? = null,
 ) {
     val isLoggedIn: Boolean get() = session != null
     val activeEmail: String get() = session?.email.orEmpty()

@@ -17,6 +17,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import yk.example.pamproject.ui.components.CanteenScaffold
 import yk.example.pamproject.ui.components.InfoPanel
+import yk.example.pamproject.ui.components.LoadingIndicator
 import yk.example.pamproject.ui.components.PageIntro
 import yk.example.pamproject.ui.components.PrimaryAction
 import yk.example.pamproject.ui.components.StatusLabel
@@ -42,7 +43,7 @@ fun StandDetailScreen(
                 if (uiState.errorMessage != null) {
                     InfoPanel("Gagal memuat stand", uiState.errorMessage)
                 } else {
-                    PageIntro("Memuat stand", "Mohon tunggu sebentar.")
+                    LoadingIndicator("Memuat stand...")
                 }
                 return@Column
             }

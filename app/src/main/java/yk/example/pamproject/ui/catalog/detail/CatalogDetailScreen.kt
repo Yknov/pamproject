@@ -10,6 +10,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -21,10 +24,13 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import java.util.Locale
+import yk.example.pamproject.ui.catalog.components.FoodImagePlaceholder
 import yk.example.pamproject.ui.catalog.components.rememberBitmapFromUri
 import yk.example.pamproject.ui.components.ActionRow
 import yk.example.pamproject.ui.components.CanteenScaffold
+import yk.example.pamproject.ui.components.EmptyState
 import yk.example.pamproject.ui.components.InfoPanel
+import yk.example.pamproject.ui.components.LoadingIndicator
 import yk.example.pamproject.ui.components.PageIntro
 import yk.example.pamproject.ui.components.PrimaryAction
 import yk.example.pamproject.ui.components.StatusLabel
@@ -34,7 +40,7 @@ fun CatalogDetailScreen(
     uiState: CatalogDetailUiState,
     isAdmin: Boolean,
     onBack: () -> Unit,
-    onReviews: () -> Unit,
+    onReviews: (String, String) -> Unit,
     onEdit: () -> Unit,
     onDelete: () -> Unit,
 ) {
@@ -48,10 +54,21 @@ fun CatalogDetailScreen(
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             if (menu == null) {
-                if (uiState.errorMessage != null) {
-                    InfoPanel("Gagal memuat menu", uiState.errorMessage)
-                } else {
-                    PageIntro("Memuat menu", "Mohon tunggu sebentar.")
+                when {
+                    uiState.isLoading -> {
+                        LoadingIndicator("Memuat menu...")
+                    }
+
+                    uiState.errorMessage != null -> {
+                        InfoPanel("Gagal memuat menu", uiState.errorMessage)
+                    }
+
+                    else -> {
+                        EmptyState(
+                            title = "Menu tidak ditemukan",
+                            message = "Menu yang dipilih tidak tersedia di katalog.",
+                        )
+                    }
                 }
                 return@Column
             }
@@ -75,23 +92,11 @@ fun CatalogDetailScreen(
                         contentScale = ContentScale.Crop,
                     )
                 } else {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                        Text(
-                            text = if (menu.category == "Minuman") "🥤" else "🍲",
-                            style = MaterialTheme.typography.headlineLarge,
-                        )
-                        Spacer(Modifier.height(6.dp))
-                        Text(
-                            "Foto menu",
-                            style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer,
-                        )
-                        Text(
-                            "Gambar akan ditampilkan di sini",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f),
-                        )
-                    }
+                    FoodImagePlaceholder(
+                        category = menu.category,
+                        modifier = Modifier.fillMaxSize(),
+                        showLabel = false,
+                    )
                 }
             }
             PageIntro(menu.name.replaceFirstChar { it.uppercase() }, "${menu.stand} · ${menu.category}")
@@ -116,12 +121,19 @@ fun CatalogDetailScreen(
             )
             Text("Rating & ulasan", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             if (uiState.reviews.isNotEmpty()) {
-                Text(
-                    "★ ${String.format(Locale.US, "%.1f", uiState.averageRating)} · ${uiState.reviews.size} ulasan contoh",
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.tertiary,
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        imageVector = Icons.Filled.Star,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.tertiary,
+                    )
+                    Text(
+                        "${String.format(Locale.US, "%.1f", uiState.averageRating)} · ${uiState.reviews.size} ulasan contoh",
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.tertiary,
+                    )
+                }
                 Text(uiState.reviews.first().comment, style = MaterialTheme.typography.bodyMedium)
             } else {
                 Text(
@@ -130,7 +142,11 @@ fun CatalogDetailScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            ActionRow("Lihat semua ulasan", "Ulasan untuk ${menu.name}", onClick = onReviews)
+            ActionRow(
+                "Lihat semua ulasan",
+                "Ulasan untuk ${menu.name}",
+                onClick = { onReviews(menu.id, menu.name) },
+            )
             if (uiState.errorMessage != null) {
                 InfoPanel("Gagal memuat data", uiState.errorMessage)
             }
@@ -148,7 +164,10 @@ fun CatalogDetailScreen(
                     Text(if (uiState.isDeleting) "Menghapus..." else "Hapus menu")
                 }
             } else {
-                PrimaryAction("Lihat & tulis ulasan", onReviews)
+                PrimaryAction(
+                    "Lihat & tulis ulasan",
+                    { onReviews(menu.id, menu.name) },
+                )
             }
         }
     }

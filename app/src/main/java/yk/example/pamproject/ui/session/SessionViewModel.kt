@@ -7,15 +7,13 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import yk.example.pamproject.data.remote.supabase.RepositoryProvider
 import yk.example.pamproject.domain.auth.model.UserSession
 import yk.example.pamproject.domain.auth.repository.AuthRepository
+import yk.example.pamproject.ui.util.userMessage
 
 class SessionViewModel(
     private val authRepository: AuthRepository,
 ) : ViewModel() {
-
-    constructor() : this(RepositoryProvider.authRepository)
 
     private val _uiState = MutableStateFlow(SessionUiState())
     val uiState: StateFlow<SessionUiState> = _uiState.asStateFlow()
@@ -28,12 +26,17 @@ class SessionViewModel(
                         _uiState.update { it.copy(session = session) }
                     }
                 }
+                .onFailure { error ->
+                    _uiState.update {
+                        it.copy(errorMessage = userMessage(error, "Gagal memulihkan sesi login."))
+                    }
+                }
             _uiState.update { it.copy(isSessionChecked = true) }
         }
     }
 
     fun onLoginSuccess(session: UserSession) {
-        _uiState.update { it.copy(session = session) }
+        _uiState.update { it.copy(session = session, errorMessage = null) }
     }
 
     fun onLogout() {
@@ -43,15 +46,7 @@ class SessionViewModel(
         }
     }
 
-    fun selectItem(name: String) {
-        _uiState.update { it.copy(selectedItem = name) }
-    }
-
-    fun clearSelectedItem() {
-        _uiState.update { it.copy(selectedItem = "") }
-    }
-
-    fun setCatalogEditing(editing: Boolean) {
-        _uiState.update { it.copy(isEditingCatalog = editing) }
+    fun dismissError() {
+        _uiState.update { it.copy(errorMessage = null) }
     }
 }

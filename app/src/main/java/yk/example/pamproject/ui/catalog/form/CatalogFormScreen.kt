@@ -45,6 +45,7 @@ import androidx.compose.ui.unit.dp
 import yk.example.pamproject.ui.catalog.components.rememberBitmapFromUri
 import yk.example.pamproject.ui.components.CanteenScaffold
 import yk.example.pamproject.ui.components.InfoPanel
+import yk.example.pamproject.ui.components.LoadingIndicator
 import yk.example.pamproject.ui.components.PageIntro
 import yk.example.pamproject.ui.components.PrimaryAction
 
@@ -56,6 +57,7 @@ fun CatalogFormScreen(
     onNameChange: (String) -> Unit,
     onPriceChange: (String) -> Unit,
     onDescriptionChange: (String) -> Unit,
+    onCategoryChange: (String) -> Unit,
     onStandChange: (String) -> Unit,
     onImageSelected: (String) -> Unit,
     onImageCleared: () -> Unit,
@@ -92,6 +94,9 @@ fun CatalogFormScreen(
                 if (uiState.isEditing) "Perbarui menu" else "Menu baru",
                 "Lengkapi informasi menu untuk katalog kantin.",
             )
+            if (uiState.isLoading) {
+                LoadingIndicator("Memuat menu...")
+            }
             OutlinedTextField(
                 value = uiState.name,
                 onValueChange = onNameChange,
@@ -114,6 +119,42 @@ fun CatalogFormScreen(
                 label = { Text("Deskripsi") },
                 minLines = 3,
             )
+
+            var categoryExpanded by remember { mutableStateOf(false) }
+            ExposedDropdownMenuBox(
+                expanded = categoryExpanded,
+                onExpandedChange = { categoryExpanded = it },
+            ) {
+                OutlinedTextField(
+                    value = uiState.category,
+                    onValueChange = {},
+                    readOnly = true,
+                    modifier = Modifier
+                        .menuAnchor(
+                            ExposedDropdownMenuAnchorType.PrimaryNotEditable,
+                            enabled = true,
+                        )
+                        .fillMaxWidth(),
+                    label = { Text("Kategori") },
+                    trailingIcon = {
+                        ExposedDropdownMenuDefaults.TrailingIcon(expanded = categoryExpanded)
+                    },
+                )
+                ExposedDropdownMenu(
+                    expanded = categoryExpanded,
+                    onDismissRequest = { categoryExpanded = false },
+                ) {
+                    uiState.categoryOptions.forEach { option ->
+                        DropdownMenuItem(
+                            text = { Text(option) },
+                            onClick = {
+                                onCategoryChange(option)
+                                categoryExpanded = false
+                            },
+                        )
+                    }
+                }
+            }
 
             var standExpanded by remember { mutableStateOf(false) }
             ExposedDropdownMenuBox(

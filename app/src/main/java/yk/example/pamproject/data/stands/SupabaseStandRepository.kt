@@ -5,6 +5,7 @@ import io.github.jan.supabase.postgrest.from
 import kotlinx.serialization.Serializable
 import yk.example.pamproject.domain.stands.model.Stand
 import yk.example.pamproject.domain.stands.repository.StandRepository
+import yk.example.pamproject.domain.common.UserFacingException
 
 class SupabaseStandRepository(
     private val client: SupabaseClient,
@@ -43,7 +44,7 @@ class SupabaseStandRepository(
     }
 
     override suspend fun saveStand(stand: Stand): Result<Unit> = runCatching {
-        val name = stand.name.trim().ifBlank { error("Nama stand wajib diisi.") }
+        val name = stand.name.trim().ifBlank { throw UserFacingException("Nama stand wajib diisi.") }
         val body = StandWriteDto(name = name, description = stand.description.trim())
         val id = stand.id.takeIf { it.isNotBlank() }
         if (id == null) {
@@ -59,7 +60,7 @@ class SupabaseStandRepository(
     }
 
     override suspend fun deleteStand(id: String): Result<Unit> = runCatching {
-        if (id.isBlank()) error("Stand tidak ditemukan.")
+        if (id.isBlank()) throw UserFacingException("Stand tidak ditemukan.")
         client.from(STANDS_TABLE).delete {
             filter {
                 eq("id", id)

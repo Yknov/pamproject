@@ -1,22 +1,27 @@
-package yk.example.pamproject.data.remote.supabase
+package yk.example.pamproject.di
 
 import yk.example.pamproject.data.auth.DummyAuthRepository
 import yk.example.pamproject.data.auth.SupabaseAuthRepository
 import yk.example.pamproject.data.catalog.DummyCatalogRepository
 import yk.example.pamproject.data.catalog.SupabaseCatalogRepository
+import yk.example.pamproject.data.profile.DummyProfileRepository
+import yk.example.pamproject.data.remote.supabase.SupabaseClientProvider
+import yk.example.pamproject.data.remote.supabase.SupabaseConfig
 import yk.example.pamproject.data.reviews.DummyReviewRepository
 import yk.example.pamproject.data.reviews.SupabaseReviewRepository
 import yk.example.pamproject.data.stands.DummyStandRepository
 import yk.example.pamproject.data.stands.SupabaseStandRepository
 import yk.example.pamproject.domain.auth.repository.AuthRepository
 import yk.example.pamproject.domain.catalog.repository.CatalogRepository
+import yk.example.pamproject.domain.profile.repository.ProfileRepository
 import yk.example.pamproject.domain.reviews.repository.ReviewRepository
 import yk.example.pamproject.domain.stands.repository.StandRepository
 
 /**
- * Menyediakan repository Supabase saat kredensial tersedia, dummy repository sebagai fallback.
+ * Satu tempat pembentukan dependency aplikasi.
+ * Memakai repository Supabase saat kredensial tersedia, dummy sebagai fallback.
  */
-object RepositoryProvider {
+class AppContainer {
 
     val authRepository: AuthRepository by lazy {
         if (SupabaseConfig.isConfigured) {
@@ -25,6 +30,8 @@ object RepositoryProvider {
             DummyAuthRepository()
         }
     }
+
+    val profileRepository: ProfileRepository by lazy { DummyProfileRepository() }
 
     val catalogRepository: CatalogRepository by lazy {
         if (SupabaseConfig.isConfigured) {

@@ -9,14 +9,12 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import yk.example.pamproject.data.remote.supabase.RepositoryProvider
 import yk.example.pamproject.domain.stands.repository.StandRepository
+import yk.example.pamproject.ui.util.userMessage
 
 class StandDetailViewModel(
     private val standRepository: StandRepository,
 ) : ViewModel() {
-
-    constructor() : this(RepositoryProvider.standRepository)
 
     private val _uiState = MutableStateFlow(StandDetailUiState())
     val uiState: StateFlow<StandDetailUiState> = _uiState.asStateFlow()
@@ -44,7 +42,7 @@ class StandDetailViewModel(
                     _uiState.update {
                         it.copy(
                             isLoading = false,
-                            errorMessage = error.message ?: "Gagal memuat stand.",
+                            errorMessage = userMessage(error, "Gagal memuat stand."),
                         )
                     }
                 }
@@ -64,7 +62,7 @@ class StandDetailViewModel(
                     _uiState.update {
                         it.copy(
                             isDeleting = false,
-                            errorMessage = error.message ?: "Gagal menghapus stand.",
+                            errorMessage = userMessage(error, "Gagal menghapus stand."),
                         )
                     }
                 }

@@ -18,7 +18,9 @@ import yk.example.pamproject.navigation.AppDestination
 import yk.example.pamproject.ui.components.ActionRow
 import yk.example.pamproject.ui.components.CanteenNavItem
 import yk.example.pamproject.ui.components.CanteenScaffold
+import yk.example.pamproject.ui.components.EmptyState
 import yk.example.pamproject.ui.components.InfoPanel
+import yk.example.pamproject.ui.components.LoadingIndicator
 import yk.example.pamproject.ui.components.PageIntro
 import yk.example.pamproject.ui.components.PrimaryAction
 
@@ -70,20 +72,23 @@ fun StandListScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            items(uiState.stands) { stand ->
-                ActionRow(
-                    title = stand.name,
-                    subtitle = stand.description.ifBlank { "Ketuk untuk lihat detail stand" },
-                    onClick = { onOpenStand(stand.id) },
-                )
-            }
-            if (uiState.errorMessage != null) {
+            if (uiState.isLoading) {
+                item { LoadingIndicator("Memuat stand...") }
+            } else if (uiState.errorMessage != null) {
                 item { InfoPanel("Gagal memuat stand", uiState.errorMessage) }
-            } else if (uiState.stands.isEmpty() && !uiState.isLoading) {
+            } else if (uiState.stands.isEmpty()) {
                 item {
-                    InfoPanel(
-                        "Stand tidak ditemukan",
-                        "Coba kata kunci lain atau tambah stand baru.",
+                    EmptyState(
+                        title = "Stand tidak ditemukan",
+                        message = "Coba kata kunci lain atau tambah stand baru.",
+                    )
+                }
+            } else {
+                items(uiState.stands) { stand ->
+                    ActionRow(
+                        title = stand.name,
+                        subtitle = stand.description.ifBlank { "Ketuk untuk lihat detail stand" },
+                        onClick = { onOpenStand(stand.id) },
                     )
                 }
             }

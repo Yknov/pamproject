@@ -6,6 +6,7 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import yk.example.pamproject.domain.catalog.model.Menu
 import yk.example.pamproject.domain.catalog.repository.CatalogRepository
+import yk.example.pamproject.domain.common.UserFacingException
 
 class SupabaseCatalogRepository(
     private val client: SupabaseClient,
@@ -33,7 +34,7 @@ class SupabaseCatalogRepository(
 
     override suspend fun saveMenu(menu: Menu): Result<Unit> = runCatching {
         val standId = menu.standId.takeIf { it.isNotBlank() }
-            ?: error("Stand belum dipilih.")
+            ?: throw UserFacingException("Stand belum dipilih.")
         val body = MenuWriteDto(
             name = menu.name.trim(),
             standId = standId,
@@ -56,7 +57,7 @@ class SupabaseCatalogRepository(
     }
 
     override suspend fun deleteMenu(id: String): Result<Unit> = runCatching {
-        if (id.isBlank()) error("Menu tidak ditemukan.")
+        if (id.isBlank()) throw UserFacingException("Menu tidak ditemukan.")
         client.from(MENUS_TABLE).delete {
             filter {
                 eq("id", id)
@@ -67,7 +68,7 @@ class SupabaseCatalogRepository(
 
     private fun parsePrice(value: String): Int =
         value.filter { it.isDigit() }.toIntOrNull()
-            ?: error("Harga harus berupa angka.")
+            ?: throw UserFacingException("Harga harus berupa angka.")
 
     private companion object {
         const val CATALOG_VIEW = "catalog_menu"

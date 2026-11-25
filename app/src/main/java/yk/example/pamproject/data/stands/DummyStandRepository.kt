@@ -2,6 +2,7 @@ package yk.example.pamproject.data.stands
 
 import yk.example.pamproject.domain.stands.model.Stand
 import yk.example.pamproject.domain.stands.repository.StandRepository
+import yk.example.pamproject.domain.common.UserFacingException
 
 class DummyStandRepository : StandRepository {
 
@@ -23,7 +24,7 @@ class DummyStandRepository : StandRepository {
     }
 
     override suspend fun saveStand(stand: Stand): Result<Unit> = runCatching {
-        val name = stand.name.trim().ifBlank { error("Nama stand wajib diisi.") }
+        val name = stand.name.trim().ifBlank { throw UserFacingException("Nama stand wajib diisi.") }
         val duplicate = stands.firstOrNull {
             it.name.equals(name, ignoreCase = true) && it.id != stand.id
         }
@@ -44,7 +45,7 @@ class DummyStandRepository : StandRepository {
     }
 
     override suspend fun deleteStand(id: String): Result<Unit> = runCatching {
-        if (id.isBlank() || stands.none { it.id == id }) error("Stand tidak ditemukan.")
+        if (id.isBlank() || stands.none { it.id == id }) throw UserFacingException("Stand tidak ditemukan.")
         stands.removeAll { it.id == id }
         Unit
     }

@@ -21,7 +21,9 @@ import yk.example.pamproject.navigation.AppDestination
 import yk.example.pamproject.ui.components.ActionRow
 import yk.example.pamproject.ui.components.CanteenNavItem
 import yk.example.pamproject.ui.components.CanteenScaffold
+import yk.example.pamproject.ui.components.EmptyState
 import yk.example.pamproject.ui.components.InfoPanel
+import yk.example.pamproject.ui.components.LoadingIndicator
 import yk.example.pamproject.ui.components.PageIntro
 import yk.example.pamproject.ui.components.PrimaryAction
 import yk.example.pamproject.ui.components.SectionHeading
@@ -70,8 +72,23 @@ fun AdminHomeScreen(
                 }
             }
 
-            if (uiState.errorMessage != null) {
-                item { InfoPanel("Gagal memuat data", uiState.errorMessage) }
+            when {
+                uiState.isLoading -> {
+                    item { LoadingIndicator("Memuat ringkasan...") }
+                }
+
+                uiState.errorMessage != null -> {
+                    item { InfoPanel("Gagal memuat data", uiState.errorMessage) }
+                }
+
+                uiState.menus.isEmpty() && uiState.reviews.isEmpty() -> {
+                    item {
+                        EmptyState(
+                            title = "Belum ada data",
+                            message = "Menu dan ulasan akan muncul setelah ditambahkan pengelola.",
+                        )
+                    }
+                }
             }
 
             item {

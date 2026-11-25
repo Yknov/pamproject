@@ -22,6 +22,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import yk.example.pamproject.ui.components.CanteenScaffold
 import yk.example.pamproject.ui.components.InfoPanel
+import yk.example.pamproject.ui.components.LoadingIndicator
 import yk.example.pamproject.ui.components.PageIntro
 import yk.example.pamproject.ui.components.PrimaryAction
 
@@ -60,6 +61,9 @@ fun ProfileScreen(
                 }
             }
             Spacer(Modifier.height(18.dp))
+            if (uiState.isLoading && uiState.profile == null) {
+                LoadingIndicator("Memuat profil...")
+            }
             PageIntro("Akun CanteenKu", uiState.email)
             Spacer(Modifier.height(24.dp))
             InfoPanel(
@@ -102,6 +106,9 @@ fun EditProfileScreen(
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             PageIntro("Informasi pribadi", "Perbarui informasi akun CanteenKu.")
+            if (uiState.isLoading) {
+                LoadingIndicator("Memuat profil...")
+            }
             Surface(
                 modifier = Modifier
                     .fillMaxWidth()

@@ -7,14 +7,12 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import yk.example.pamproject.data.profile.DummyProfileRepository
 import yk.example.pamproject.domain.profile.repository.ProfileRepository
+import yk.example.pamproject.ui.util.userMessage
 
 class ProfileViewModel(
     private val profileRepository: ProfileRepository,
 ) : ViewModel() {
-
-    constructor() : this(DummyProfileRepository())
 
     private val _uiState = MutableStateFlow(ProfileUiState())
     val uiState: StateFlow<ProfileUiState> = _uiState.asStateFlow()
@@ -34,7 +32,7 @@ class ProfileViewModel(
                     _uiState.update {
                         it.copy(
                             isLoading = false,
-                            errorMessage = error.message ?: "Gagal memuat profil.",
+                            errorMessage = userMessage(error, "Gagal memuat profil."),
                         )
                     }
                 }
