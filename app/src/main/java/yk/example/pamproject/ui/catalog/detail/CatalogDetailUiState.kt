@@ -7,6 +7,7 @@ data class CatalogDetailUiState(
     val menu: Menu? = null,
     val reviews: List<Review> = emptyList(),
     val isLoading: Boolean = false,
+    val isDeleting: Boolean = false,
     val errorMessage: String? = null,
 ) {
     val averageRating: Double

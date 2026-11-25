@@ -18,4 +18,12 @@ class DummyAuthRepository : AuthRepository {
     override suspend fun signUp(name: String, email: String, password: String): Result<Unit> = runCatching {
         Unit
     }
+
+    override suspend fun signOut(): Result<Unit> = runCatching {
+        Unit
+    }
+
+    override suspend fun currentSession(): Result<UserSession?> = runCatching {
+        null
+    }
 }

@@ -9,7 +9,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import yk.example.pamproject.data.auth.DummyAuthRepository
+import yk.example.pamproject.data.remote.supabase.RepositoryProvider
 import yk.example.pamproject.domain.auth.model.UserSession
 import yk.example.pamproject.domain.auth.repository.AuthRepository
 
@@ -17,7 +17,7 @@ class LoginViewModel(
     private val authRepository: AuthRepository,
 ) : ViewModel() {
 
-    constructor() : this(DummyAuthRepository())
+    constructor() : this(RepositoryProvider.authRepository)
 
     private val _uiState = MutableStateFlow(LoginUiState())
     val uiState: StateFlow<LoginUiState> = _uiState.asStateFlow()

@@ -9,7 +9,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import yk.example.pamproject.data.reviews.DummyReviewRepository
+import yk.example.pamproject.data.remote.supabase.RepositoryProvider
 import yk.example.pamproject.domain.reviews.model.Review
 import yk.example.pamproject.domain.reviews.repository.ReviewRepository
 
@@ -17,7 +17,7 @@ class ReviewFormViewModel(
     private val reviewRepository: ReviewRepository,
 ) : ViewModel() {
 
-    constructor() : this(DummyReviewRepository())
+    constructor() : this(RepositoryProvider.reviewRepository)
 
     private val _uiState = MutableStateFlow(ReviewFormUiState())
     val uiState: StateFlow<ReviewFormUiState> = _uiState.asStateFlow()

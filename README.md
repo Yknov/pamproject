@@ -5,7 +5,7 @@
 
 CanteenKu adalah platform informasi katalog makanan dan minuman di area kantin kampus untuk membantu pengguna menjelajahi menu dari berbagai stand serta melihat maupun membagikan rating dan ulasan makanan.
 
-Aplikasi dirancang untuk dua role, yaitu **user** dan **admin**. User menggunakan aplikasi untuk menjelajahi katalog menu dan memberikan ulasan, sedangkan admin mengelola katalog menu dan memantau ulasan melalui dashboard sesuai hak aksesnya.
+Aplikasi dirancang untuk dua role, yaitu **user** dan **admin**. User menggunakan aplikasi untuk menjelajahi katalog menu, melihat daftar stand, dan memberikan ulasan, sedangkan admin mengelola katalog menu maupun stand kantin dan memantau ulasan melalui dashboard sesuai hak aksesnya.
 
 ## Kontribusi Anggota
 
@@ -14,7 +14,11 @@ Tabel berikut mencatat pembagian fitur utama yang menjadi tanggung jawab anggota
 | No. | NIM | Nama Lengkap | Fitur Utama yang Ditangani |
 |---:|---|---|---|
 | 1 | 245150401111010 | Cantika Putri Permatasari | Modul Katalog Menu Makanan & Upload Gambar |
-| 2 | 245150407111012 | Achmad Hasbil Wafi Rahmawan | Modul Rating & Ulasan Makanan |
+| 2 | 245150401111004 | Farah Aliya Rochman | Modul Pemesanan & Status Antrean |
+| 3 | 245150407111012 | Achmad Hasbil Wafi Rahmawan | Modul Rating & Ulasan Makanan |
+| 4 | 245150400111010 | Dimas Naufal Danusela | Modul Menu Favorit & Langganan |
+| 5 | 245150400111038 | Farah Fadhilah Abhad | Modul Manajemen Stand Kantin |
+| 6 | 245150407111067 | Naufal Baruna Abhinaya | Modul Saldo & Top-Up Kantin (CanteenPay) |
 
 ## Spesifikasi Project
 
@@ -32,7 +36,7 @@ Tabel berikut mencatat pembagian fitur utama yang menjadi tanggung jawab anggota
 | Compose BOM | 2026.02.01 |
 | Application ID | `yk.example.pamproject` |
 
-Versi dependency dikelola melalui `gradle/libs.versions.toml`. Backend dan integrasi Supabase belum dikonfigurasi.
+Versi dependency dikelola melalui `gradle/libs.versions.toml`. Koneksi ke Supabase (Auth serta pembacaan dan penulisan stand/katalog/ulasan) tersedia melalui `data/remote/supabase/`; kredensial diisi di `local.properties` atau `.env` (lihat `local.properties.example`, `.env.example`, dan `docs/supabase-setup.md`).
 
 ## Struktur Project
 
@@ -49,15 +53,17 @@ pamproject/
 │       │   │   ├── MainActivity.kt                # Activity utama; entry point UI Compose
 │       │   │   ├── navigation/                    # Route/NavHost aplikasi
 │       │   │   ├── data/                          # Sumber data dan implementasi repository (kerangka)
-│       │   │   │   ├── remote/supabase/           # Lokasi integrasi Supabase mendatang
+│       │   │   │   ├── remote/supabase/           # Konfigurasi client dan pemilihan repository Supabase/dummy
 │       │   │   │   ├── auth/                      # Data autentikasi
 │       │   │   │   ├── profile/                   # Data profil
 │       │   │   │   ├── catalog/                   # Data katalog/menu
+│       │   │   │   ├── stands/                    # Data stand kantin
 │       │   │   │   └── reviews/                   # Data rating/ulasan
 │       │   │   ├── domain/                        # Model dan kontrak bisnis (kerangka)
 │       │   │   │   ├── auth/{model,repository,usecase}/
 │       │   │   │   ├── profile/{model,repository,usecase}/
 │       │   │   │   ├── catalog/{model,repository,usecase}/
+│       │   │   │   ├── stands/{model,repository}/
 │       │   │   │   └── reviews/{model,repository,usecase}/
 │       │   │   └── ui/                            # Tampilan dikelompokkan per fitur
 │       │   │       ├── theme/                     # Warna, typography, dan tema Compose
@@ -66,6 +72,7 @@ pamproject/
 │       │   │       ├── profile/                   # Profil dan edit profil
 │       │   │       ├── home/{user,admin}/         # Beranda dan dashboard berdasarkan role
 │       │   │       ├── catalog/{list,detail,form,components}/
+│       │   │       ├── stands/{list,detail,form}/
 │       │   │       └── reviews/{list,detail,form,components}/
 │       │   └── res/                               # Resource Android
 │       │       ├── drawable/                      # Gambar statis dan drawable
@@ -82,6 +89,8 @@ pamproject/
 ```
 
 Folder `data`, `domain`, dan subfolder yang belum memiliki file berisi `.gitkeep`. Saat logic mulai dibuat, repository implementation berada di `data`, kontrak repository/model berada di `domain`, sedangkan ViewModel dan state UI diletakkan dekat tampilan fitur terkait.
+
+Modul Manajemen Stand Kantin memakai route `StandList`, `StandDetail`, dan `StandForm`. Daftar stand dapat dilihat semua pengguna; tambah, ubah, dan hapus stand hanya tersedia untuk admin dan dijaga kembali oleh RLS Supabase.
 
 ## Asset
 

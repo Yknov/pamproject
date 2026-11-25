@@ -9,15 +9,21 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import yk.example.pamproject.data.catalog.DummyCatalogRepository
+import yk.example.pamproject.data.remote.supabase.RepositoryProvider
 import yk.example.pamproject.domain.catalog.model.Menu
 import yk.example.pamproject.domain.catalog.repository.CatalogRepository
+import yk.example.pamproject.domain.stands.model.Stand
+import yk.example.pamproject.domain.stands.repository.StandRepository
 
 class CatalogFormViewModel(
     private val catalogRepository: CatalogRepository,
+    private val standRepository: StandRepository,
 ) : ViewModel() {
 
-    constructor() : this(DummyCatalogRepository())
+    constructor() : this(
+        RepositoryProvider.catalogRepository,
+        RepositoryProvider.standRepository,
+    )
 
     private val _uiState = MutableStateFlow(CatalogFormUiState())
     val uiState: StateFlow<CatalogFormUiState> = _uiState.asStateFlow()
@@ -26,43 +32,80 @@ class CatalogFormViewModel(
     val effect = _effect.receiveAsFlow()
 
     private var initializedKey: String? = null
+    private var availableStands: List<Stand> = emptyList()
 
     fun initialize(isEditing: Boolean, menuName: String) {
         val key = "$isEditing|$menuName"
         if (initializedKey == key) return
         initializedKey = key
-        if (!isEditing) {
-            _uiState.value = CatalogFormUiState(isEditing = false)
-            return
-        }
         viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true, isEditing = true, errorMessage = null, imageError = null) }
-            catalogRepository.getMenuByName(menuName)
-                .onSuccess { menu ->
-                    _uiState.update {
-                        it.copy(
-                            isLoading = false,
-                            isEditing = true,
-                            menuId = menu?.id,
-                            name = menu?.name.orEmpty(),
-                            price = menu?.price.orEmpty(),
-                            description = menu?.description.orEmpty(),
-                            category = menu?.category ?: "Makanan",
-                            stand = menu?.stand.orEmpty(),
-                            imageUri = menu?.imageUri,
-                            imageError = null,
-                        )
-                    }
-                }
-                .onFailure { error ->
-                    _uiState.update {
-                        it.copy(
-                            isLoading = false,
-                            errorMessage = error.message ?: "Gagal memuat menu.",
-                        )
-                    }
-                }
+            if (!isEditing) {
+                _uiState.value = CatalogFormUiState(isEditing = false)
+            } else {
+                loadMenu(menuName)
+            }
+            loadStandOptions()
         }
+    }
+
+    private suspend fun loadMenu(menuName: String) {
+        _uiState.update { it.copy(isLoading = true, isEditing = true, errorMessage = null, imageError = null) }
+        catalogRepository.getMenuByName(menuName)
+            .onSuccess { menu ->
+                val standId = menu?.stand?.takeIf { it.isNotBlank() }
+                    ?.let { standRepository.getByName(it).getOrNull()?.id.orEmpty() }
+                    ?: ""
+                _uiState.update {
+                    it.copy(
+                        isLoading = false,
+                        isEditing = true,
+                        menuId = menu?.id,
+                        name = menu?.name.orEmpty(),
+                        price = menu?.price.orEmpty(),
+                        description = menu?.description.orEmpty(),
+                        category = menu?.category ?: "Makanan",
+                        stand = menu?.stand.orEmpty(),
+                        standId = standId,
+                        imageUri = menu?.imageUri,
+                        imageError = null,
+                    )
+                }
+            }
+            .onFailure { error ->
+                _uiState.update {
+                    it.copy(
+                        isLoading = false,
+                        errorMessage = error.message ?: "Gagal memuat menu.",
+                    )
+                }
+            }
+    }
+
+    private suspend fun loadStandOptions() {
+        standRepository.getStands()
+            .onSuccess { stands ->
+                availableStands = stands
+                _uiState.update { state ->
+                    val selectedName = state.stand.takeIf { it.isNotBlank() }
+                        ?: stands.firstOrNull()?.name.orEmpty()
+                    val selectedId = state.standId.takeIf { it.isNotBlank() }
+                        ?: stands.firstOrNull { it.name.equals(selectedName, ignoreCase = true) }?.id.orEmpty()
+                    state.copy(
+                        standOptions = stands.map { it.name },
+                        stand = selectedName,
+                        standId = selectedId,
+                    )
+                }
+            }
+            .onFailure { error ->
+                _uiState.update { state ->
+                    state.copy(
+                        errorMessage = state.errorMessage
+                            ?: error.message
+                            ?: "Gagal memuat daftar stand.",
+                    )
+                }
+            }
     }
 
     fun onNameChange(value: String) {
@@ -75,6 +118,11 @@ class CatalogFormViewModel(
 
     fun onDescriptionChange(value: String) {
         _uiState.update { it.copy(description = value, errorMessage = null) }
+    }
+
+    fun onStandChange(value: String) {
+        val id = availableStands.firstOrNull { it.name == value }?.id.orEmpty()
+        _uiState.update { it.copy(stand = value, standId = id) }
     }
 
     fun onImageSelected(uri: String) {
@@ -94,11 +142,24 @@ class CatalogFormViewModel(
         if (!state.canSave) return
         viewModelScope.launch {
             _uiState.update { it.copy(isSaving = true, errorMessage = null) }
+            val standResult = standRepository.getOrCreate(state.stand)
+            if (standResult.isFailure) {
+                _uiState.update {
+                    it.copy(
+                        isSaving = false,
+                        errorMessage = standResult.exceptionOrNull()?.message
+                            ?: "Gagal menyiapkan stand.",
+                    )
+                }
+                return@launch
+            }
+            val stand = standResult.getOrThrow()
             catalogRepository.saveMenu(
                 Menu(
                     id = state.menuId ?: "",
                     name = state.name.trim(),
-                    stand = state.stand.ifBlank { "Stand" },
+                    stand = stand.name,
+                    standId = stand.id,
                     price = state.price.trim(),
                     category = state.category,
                     description = state.description.trim(),

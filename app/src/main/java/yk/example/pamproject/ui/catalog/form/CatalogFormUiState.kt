@@ -8,6 +8,8 @@ data class CatalogFormUiState(
     val description: String = "",
     val category: String = "Makanan",
     val stand: String = "",
+    val standId: String = "",
+    val standOptions: List<String> = emptyList(),
     val imageUri: String? = null,
     val isLoading: Boolean = false,
     val isSaving: Boolean = false,

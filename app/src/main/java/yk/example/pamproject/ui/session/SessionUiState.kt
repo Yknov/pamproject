@@ -7,6 +7,7 @@ data class SessionUiState(
     val session: UserSession? = null,
     val selectedItem: String = "",
     val isEditingCatalog: Boolean = false,
+    val isSessionChecked: Boolean = false,
 ) {
     val isLoggedIn: Boolean get() = session != null
     val activeEmail: String get() = session?.email.orEmpty()

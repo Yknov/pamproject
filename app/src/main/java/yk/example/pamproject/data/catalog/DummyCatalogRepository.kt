@@ -24,6 +24,10 @@ class DummyCatalogRepository : CatalogRepository {
         Unit
     }
 
+    override suspend fun deleteMenu(id: String): Result<Unit> = runCatching {
+        Unit
+    }
+
     companion object {
         val dummyMenus: List<Menu> = listOf(
             Menu(

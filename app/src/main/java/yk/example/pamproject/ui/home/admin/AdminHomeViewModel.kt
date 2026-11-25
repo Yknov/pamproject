@@ -7,8 +7,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import yk.example.pamproject.data.catalog.DummyCatalogRepository
-import yk.example.pamproject.data.reviews.DummyReviewRepository
+import yk.example.pamproject.data.remote.supabase.RepositoryProvider
 import yk.example.pamproject.domain.catalog.repository.CatalogRepository
 import yk.example.pamproject.domain.reviews.repository.ReviewRepository
 
@@ -17,7 +16,7 @@ class AdminHomeViewModel(
     private val reviewRepository: ReviewRepository,
 ) : ViewModel() {
 
-    constructor() : this(DummyCatalogRepository(), DummyReviewRepository())
+    constructor() : this(RepositoryProvider.catalogRepository, RepositoryProvider.reviewRepository)
 
     private val _uiState = MutableStateFlow(AdminHomeUiState())
     val uiState: StateFlow<AdminHomeUiState> = _uiState.asStateFlow()

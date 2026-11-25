@@ -7,14 +7,14 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import yk.example.pamproject.data.catalog.DummyCatalogRepository
+import yk.example.pamproject.data.remote.supabase.RepositoryProvider
 import yk.example.pamproject.domain.catalog.repository.CatalogRepository
 
 class CatalogListViewModel(
     private val catalogRepository: CatalogRepository,
 ) : ViewModel() {
 
-    constructor() : this(DummyCatalogRepository())
+    constructor() : this(RepositoryProvider.catalogRepository)
 
     private val _uiState = MutableStateFlow(CatalogListUiState())
     val uiState: StateFlow<CatalogListUiState> = _uiState.asStateFlow()
