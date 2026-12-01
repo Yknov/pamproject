@@ -1,0 +1,61 @@
+package yk.example.pamproject.di
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import yk.example.pamproject.ui.auth.LoginViewModel
+import yk.example.pamproject.ui.auth.RegisterViewModel
+import yk.example.pamproject.ui.catalog.detail.CatalogDetailViewModel
+import yk.example.pamproject.ui.catalog.form.CatalogFormViewModel
+import yk.example.pamproject.ui.catalog.list.CatalogListViewModel
+import yk.example.pamproject.ui.home.admin.AdminHomeViewModel
+import yk.example.pamproject.ui.home.user.UserHomeViewModel
+import yk.example.pamproject.ui.profile.EditProfileViewModel
+import yk.example.pamproject.ui.profile.ProfileViewModel
+import yk.example.pamproject.ui.reviews.detail.ReviewDetailViewModel
+import yk.example.pamproject.ui.reviews.form.ReviewFormViewModel
+import yk.example.pamproject.ui.reviews.list.ReviewListViewModel
+import yk.example.pamproject.ui.session.SessionViewModel
+import yk.example.pamproject.ui.stands.detail.StandDetailViewModel
+import yk.example.pamproject.ui.stands.form.StandFormViewModel
+import yk.example.pamproject.ui.stands.list.StandListViewModel
+
+class CanteenViewModelFactory(
+    private val container: AppContainer,
+) : ViewModelProvider.Factory {
+
+    @Suppress("UNCHECKED_CAST")
+    override fun <T : ViewModel> create(modelClass: Class<T>): T = when (modelClass) {
+        LoginViewModel::class.java -> LoginViewModel(container.authRepository)
+        RegisterViewModel::class.java -> RegisterViewModel(container.authRepository)
+        SessionViewModel::class.java -> SessionViewModel(container.authRepository)
+        UserHomeViewModel::class.java -> UserHomeViewModel(
+            container.catalogRepository,
+            container.reviewRepository,
+        )
+        AdminHomeViewModel::class.java -> AdminHomeViewModel(
+            container.catalogRepository,
+            container.reviewRepository,
+        )
+        CatalogListViewModel::class.java -> CatalogListViewModel(container.catalogRepository)
+        CatalogDetailViewModel::class.java -> CatalogDetailViewModel(
+            container.catalogRepository,
+            container.reviewRepository,
+        )
+        CatalogFormViewModel::class.java -> CatalogFormViewModel(
+            container.catalogRepository,
+            container.standRepository,
+        )
+        StandListViewModel::class.java -> StandListViewModel(container.standRepository)
+        StandDetailViewModel::class.java -> StandDetailViewModel(container.standRepository)
+        StandFormViewModel::class.java -> StandFormViewModel(container.standRepository)
+        ReviewListViewModel::class.java -> ReviewListViewModel(container.reviewRepository)
+        ReviewDetailViewModel::class.java -> ReviewDetailViewModel(container.reviewRepository)
+        ReviewFormViewModel::class.java -> ReviewFormViewModel(
+            container.reviewRepository,
+            container.catalogRepository,
+        )
+        ProfileViewModel::class.java -> ProfileViewModel(container.profileRepository)
+        EditProfileViewModel::class.java -> EditProfileViewModel(container.profileRepository)
+        else -> error("ViewModel tidak terdaftar: ${modelClass.name}")
+    } as T
+}
