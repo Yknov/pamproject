@@ -7,6 +7,7 @@ enum class AppDestination {
     AdminHome,
     Profile,
     EditProfile,
+    Balance,
     Catalog,
     CatalogDetail,
     CatalogForm,

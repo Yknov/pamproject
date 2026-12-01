@@ -2,6 +2,8 @@ package yk.example.pamproject.di
 
 import yk.example.pamproject.data.auth.DummyAuthRepository
 import yk.example.pamproject.data.auth.SupabaseAuthRepository
+import yk.example.pamproject.data.canteen_pay.DummyBalanceRepository
+import yk.example.pamproject.data.canteen_pay.SupabaseBalanceRepository
 import yk.example.pamproject.data.catalog.DummyCatalogRepository
 import yk.example.pamproject.data.catalog.SupabaseCatalogRepository
 import yk.example.pamproject.data.profile.DummyProfileRepository
@@ -12,6 +14,7 @@ import yk.example.pamproject.data.reviews.SupabaseReviewRepository
 import yk.example.pamproject.data.stands.DummyStandRepository
 import yk.example.pamproject.data.stands.SupabaseStandRepository
 import yk.example.pamproject.domain.auth.repository.AuthRepository
+import yk.example.pamproject.domain.canteen_pay.repository.BalanceRepository
 import yk.example.pamproject.domain.catalog.repository.CatalogRepository
 import yk.example.pamproject.domain.profile.repository.ProfileRepository
 import yk.example.pamproject.domain.reviews.repository.ReviewRepository
@@ -28,6 +31,14 @@ class AppContainer {
             SupabaseAuthRepository(SupabaseClientProvider.client)
         } else {
             DummyAuthRepository()
+        }
+    }
+
+    val balanceRepository: BalanceRepository by lazy {
+        if (SupabaseConfig.isConfigured) {
+            SupabaseBalanceRepository(SupabaseClientProvider.client)
+        } else {
+            DummyBalanceRepository()
         }
     }
 

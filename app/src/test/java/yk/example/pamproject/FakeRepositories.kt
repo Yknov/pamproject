@@ -2,6 +2,8 @@ package yk.example.pamproject
 
 import yk.example.pamproject.domain.auth.model.UserSession
 import yk.example.pamproject.domain.auth.repository.AuthRepository
+import yk.example.pamproject.domain.canteen_pay.model.Balance
+import yk.example.pamproject.domain.canteen_pay.repository.BalanceRepository
 import yk.example.pamproject.domain.catalog.model.Menu
 import yk.example.pamproject.domain.catalog.repository.CatalogRepository
 import yk.example.pamproject.domain.reviews.model.Review
@@ -29,6 +31,18 @@ class FakeAuthRepository(
     }
 
     override suspend fun currentSession(): Result<UserSession?> = currentSessionResult
+}
+
+class FakeBalanceRepository(
+    var getBalanceResult: Result<Balance> = Result.success(Balance(amount = 0L)),
+) : BalanceRepository {
+    var loadCount = 0
+        private set
+
+    override suspend fun getBalance(): Result<Balance> {
+        loadCount++
+        return getBalanceResult
+    }
 }
 
 class FakeCatalogRepository(

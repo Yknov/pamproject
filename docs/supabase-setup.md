@@ -2,7 +2,7 @@
 
 Sumber utama SQL: [`../sql/schema.sql`](../sql/schema.sql). File ini berisi salinan script yang sama beserta petunjuk pemakaian dan pemetaan ke model Kotlin.
 
-> Scope script ini mengikuti README: **profil/auth, stand, katalog menu + upload gambar, rating/ulasan**. Belum termasuk `orders`, `favorit`, atau `saldo/top-up`.
+> Scope script ini mengikuti README: **profil/auth, stand, katalog menu + upload gambar, rating/ulasan, dan orders**. Tabel `wallets` serta `balance_transactions` untuk modul CanteenPay sudah tersedia di project dan tidak dibuat ulang oleh script ini.
 
 ## Cara pakai
 
@@ -46,6 +46,15 @@ Katalog dan ulasan bisa **membaca** `catalog_menu` / `review_feed` dan **menulis
 - `submitReview` menulis ke `public.reviews` dengan `author_id` dari Supabase Auth; `author_name` diisi otomatis oleh trigger `reviews_set_author`.
 - Gambar saat ini masih disimpan sebagai teks URI. Upload beneran ke bucket `menu-images` belum diimplementasikan.
 
+### CanteenPay (saldo)
+
+Layar saldo membaca data milik user yang sedang login:
+
+- `public.wallets` → `user_id`, `balance` (Rupiah), `updated_at`.
+- `public.balance_transactions` → `id`, `user_id`, `amount`, `type`, `created_at`, `order_id`.
+
+`SupabaseBalanceRepository` memfilter `user_id` dari sesi Supabase Auth. Jika wallet belum ada, saldo ditampilkan `Rp0` dan riwayat kosong. Tombol top-up masih placeholder; penulisan saldo belum diimplementasikan.
+
 ## Struktur tabel
 
 | Tabel | Fungsi | Catatan |
@@ -54,6 +63,8 @@ Katalog dan ulasan bisa **membaca** `catalog_menu` / `review_feed` dan **menulis
 | `public.stands` | Daftar stand kantin | Nama stand unik |
 | `public.menus` | Katalog menu | `price` dalam Rupiah; `image_uri` URL gambar |
 | `public.reviews` | Rating & ulasan | `stars` 1–5; `author_name` diisi otomatis dari profil |
+| `public.wallets` | Saldo CanteenPay per user | Sudah tersedia; `balance` dalam Rupiah |
+| `public.balance_transactions` | Riwayat top up/pembayaran | Sudah tersedia; `amount` positif untuk top up, negatif untuk pembayaran |
 
 View siap pakai:
 
@@ -69,6 +80,7 @@ View siap pakai:
 - Ulasan: user bisa buat/ubah/hapus ulasannya sendiri; admin bisa semuanya.
 - Profil: user hanya bisa lihat & ubah profilnya sendiri; admin bisa lihat semua.
 - User biasa tidak bisa mengubah `role` dirinya sendiri (dijaga trigger `guard_profile_role`).
+- Wallet & transaksi saldo: user hanya boleh membaca data miliknya sendiri (`auth.uid() = user_id`). Penulisan saldo sebaiknya lewat RPC/Edge Function yang memvalidasi `auth.uid()`, bukan update langsung dari client.
 
 ## Storage
 

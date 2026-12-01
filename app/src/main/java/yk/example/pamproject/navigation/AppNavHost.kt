@@ -1,6 +1,7 @@
 package yk.example.pamproject.navigation
 
 import android.net.Uri
+import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,6 +17,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -32,6 +34,8 @@ import yk.example.pamproject.ui.auth.LoginViewModel
 import yk.example.pamproject.ui.auth.RegisterEffect
 import yk.example.pamproject.ui.auth.RegisterScreen
 import yk.example.pamproject.ui.auth.RegisterViewModel
+import yk.example.pamproject.ui.canteen_pay.balance.BalanceScreen
+import yk.example.pamproject.ui.canteen_pay.balance.BalanceViewModel
 import yk.example.pamproject.ui.catalog.detail.CatalogDetailEffect
 import yk.example.pamproject.ui.catalog.detail.CatalogDetailScreen
 import yk.example.pamproject.ui.catalog.detail.CatalogDetailViewModel
@@ -80,6 +84,7 @@ fun AppNavHost(
     val userNav = listOf(
         CanteenNavItem("Beranda", AppDestination.UserHome),
         CanteenNavItem("Menu", AppDestination.Catalog),
+        CanteenNavItem("Saldo", AppDestination.Balance),
         // CanteenNavItem("Stand", AppDestination.StandList),
         // CanteenNavItem("Ulasan", AppDestination.Reviews),
         CanteenNavItem("Profil", AppDestination.Profile),
@@ -297,6 +302,30 @@ fun AppNavHost(
                         }
                     },
                     onSave = viewModel::onSaveClick,
+                )
+            }
+            composable(AppDestination.Balance.name) {
+                val viewModel: BalanceViewModel = viewModel(factory = factory)
+                val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+                val context = LocalContext.current
+
+                LaunchedEffect(Unit) {
+                    viewModel.load()
+                }
+
+                BalanceScreen(
+                    uiState = uiState,
+                    navItems = navItems,
+                    selectedDestination = AppDestination.Balance,
+                    onNavigate = navigate,
+                    onTopUpClick = {
+                        Toast.makeText(
+                            context,
+                            "Fitur top up belum tersedia",
+                            Toast.LENGTH_SHORT,
+                        ).show()
+                    },
+                    onRetry = viewModel::load,
                 )
             }
             composable(AppDestination.Catalog.name) {

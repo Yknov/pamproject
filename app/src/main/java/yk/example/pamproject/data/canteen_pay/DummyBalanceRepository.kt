@@ -4,8 +4,9 @@ import yk.example.pamproject.domain.canteen_pay.model.Balance
 import yk.example.pamproject.domain.canteen_pay.repository.BalanceRepository
 
 /**
- * Implementasi sementara [BalanceRepository] yang hanya membaca data dummy.
+ * Implementasi [BalanceRepository] berbasis data dummy.
+ * Dipakai saat Supabase belum dikonfigurasi.
  */
 class DummyBalanceRepository : BalanceRepository {
-    override fun getBalance(): Balance = DummyBalanceData.balance
+    override suspend fun getBalance(): Result<Balance> = Result.success(DummyBalanceData.balance)
 }

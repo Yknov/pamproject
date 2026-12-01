@@ -26,7 +26,7 @@ Tabel berikut mencatat pembagian fitur utama yang menjadi tanggung jawab anggota
 |---|---|
 | Bahasa | Kotlin 2.2.10 |
 | UI | Jetpack Compose, Material 3 |
-| Android Gradle Plugin | 9.4.1 |
+| Android Gradle Plugin | 9.3.0 |
 | Gradle Wrapper | 9.6.0 |
 | Compile SDK | Android API 37 |
 | Target SDK | Android API 37 |
@@ -36,7 +36,7 @@ Tabel berikut mencatat pembagian fitur utama yang menjadi tanggung jawab anggota
 | Compose BOM | 2026.02.01 |
 | Application ID | `yk.example.pamproject` |
 
-Versi dependency dikelola melalui `gradle/libs.versions.toml`. Koneksi ke Supabase (Auth serta pembacaan dan penulisan stand/katalog/ulasan) tersedia melalui `data/remote/supabase/`; kredensial diisi di `local.properties` atau `.env` (lihat `local.properties.example`, `.env.example`, dan `docs/supabase-setup.md`).
+Versi dependency dikelola melalui `gradle/libs.versions.toml`. Koneksi ke Supabase (Auth, stand, katalog, ulasan, serta saldo CanteenPay) tersedia melalui `data/remote/supabase/`; kredensial diisi di `local.properties` atau `.env` (lihat `local.properties.example`, `.env.example`, dan `docs/supabase-setup.md`).
 
 ## Struktur Project
 
@@ -58,6 +58,7 @@ pamproject/
 │       │   │   │   ├── auth/                      # Data autentikasi
 │       │   │   │   ├── profile/                   # Data profil
 │       │   │   │   ├── catalog/                   # Data katalog/menu
+│       │   │   │   ├── canteen_pay/               # Data saldo/top-up CanteenPay
 │       │   │   │   ├── stands/                    # Data stand kantin
 │       │   │   │   └── reviews/                   # Data rating/ulasan
 │       │   │   ├── domain/                        # Model dan kontrak bisnis
@@ -65,6 +66,7 @@ pamproject/
 │       │   │   │   ├── auth/{model,repository,usecase}/
 │       │   │   │   ├── profile/{model,repository,usecase}/
 │       │   │   │   ├── catalog/{model,repository,usecase}/
+│       │   │   │   ├── canteen_pay/{model,repository,usecase}/
 │       │   │   │   ├── stands/{model,repository}/
 │       │   │   │   └── reviews/{model,repository,usecase}/
 │       │   │   └── ui/                            # Tampilan dikelompokkan per fitur
@@ -75,6 +77,7 @@ pamproject/
 │       │   │       ├── profile/                   # Profil dan edit profil
 │       │   │       ├── home/{user,admin}/         # Beranda dan dashboard berdasarkan role
 │       │   │       ├── catalog/{list,detail,form,components}/
+│       │   │       ├── canteen_pay/{balance,top_up,components}/
 │       │   │       ├── stands/{list,detail,form}/
 │       │   │       └── reviews/{list,detail,form}/
 │       │   └── res/                               # Resource Android
@@ -98,6 +101,8 @@ Arsitektur memakai MVVM + Repository. ViewModel menerima repository lewat `Cante
 Modul Manajemen Stand Kantin memakai route `StandList`, `StandDetail`, dan `StandForm`. Daftar stand dapat dilihat semua pengguna; tambah, ubah, dan hapus stand hanya tersedia untuk admin dan dijaga kembali oleh RLS Supabase.
 
 Modul Rating & Ulasan memakai route `Reviews?menuId`, `ReviewDetail/{reviewId}?menuId`, dan `ReviewForm?menuId&reviewId`. Tombol "Lihat ulasan" di detail menu mengarah ke daftar ulasan sesuai `menu.id`, dan dari halaman tersebut user dapat menambah ulasan untuk menu itu. Setiap user hanya dapat memiliki satu ulasan per menu: setelah ulasan dibuat, tombol tulis disembunyikan dan user hanya dapat mengedit atau menghapus ulasannya sendiri. Semua role dapat melihat ulasan; menulis, mengedit, dan menghapus hanya tersedia untuk user dan dijaga di UI, navigasi, serta filter `author_id` di Supabase. Form katalog menyediakan dropdown kategori Makanan/Minuman.
+
+Modul Saldo & Top-Up (CanteenPay) memakai route `Balance` dan membaca tabel `public.wallets` (kolom `user_id`, `balance`, `updated_at`) serta `public.balance_transactions` (kolom `id`, `user_id`, `amount`, `type`, `created_at`, `order_id`). Data difilter berdasarkan user yang sedang login dan tetap dijaga RLS. Selama kredensial Supabase belum diisi, layar memakai `DummyBalanceRepository`; jika sudah, `SupabaseBalanceRepository` yang dipakai. Tombol Top Up masih berupa placeholder sampai layar top-up diimplementasikan.
 
 ## Asset
 

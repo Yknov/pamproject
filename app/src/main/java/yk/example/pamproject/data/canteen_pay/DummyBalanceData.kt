@@ -7,7 +7,8 @@ import yk.example.pamproject.domain.canteen_pay.model.BalanceTransactionType
 /**
  * Data dummy saldo CanteenPay.
  *
- * Dipakai sementara selama belum ada koneksi ke backend/Supabase.
+ * Dipakai sebagai fallback saat kredensial Supabase belum diisi, supaya UI
+ * tetap bisa dijalankan dan di-preview tanpa koneksi database.
  * Nilai saldo saat ini adalah hasil dari seluruh mutasi di bawahnya.
  */
 object DummyBalanceData {
@@ -17,31 +18,29 @@ object DummyBalanceData {
         transactions = listOf(
             BalanceTransaction(
                 id = "TRX-001",
-                title = "Top Up Saldo",
-                date = "05 Nov 2026, 08.30",
                 amount = 50_000L,
                 type = BalanceTransactionType.TOP_UP,
+                createdAt = "2026-11-05T08:30:00+07:00",
             ),
             BalanceTransaction(
                 id = "TRX-002",
-                title = "Pembayaran Pesanan #A12",
-                date = "04 Nov 2026, 12.15",
                 amount = -18_000L,
                 type = BalanceTransactionType.PAYMENT,
+                createdAt = "2026-11-04T12:15:00+07:00",
+                orderId = "A12",
             ),
             BalanceTransaction(
                 id = "TRX-003",
-                title = "Top Up Saldo",
-                date = "03 Nov 2026, 19.05",
                 amount = 25_000L,
                 type = BalanceTransactionType.TOP_UP,
+                createdAt = "2026-11-03T19:05:00+07:00",
             ),
             BalanceTransaction(
                 id = "TRX-004",
-                title = "Pembayaran Pesanan #A08",
-                date = "03 Nov 2026, 12.40",
                 amount = -12_000L,
                 type = BalanceTransactionType.PAYMENT,
+                createdAt = "2026-11-03T12:40:00+07:00",
+                orderId = "A08",
             ),
         ),
     )
