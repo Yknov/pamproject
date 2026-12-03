@@ -8,6 +8,7 @@ enum class AppDestination {
     Profile,
     EditProfile,
     Balance,
+    TopUp,
     Catalog,
     CatalogDetail,
     CatalogForm,

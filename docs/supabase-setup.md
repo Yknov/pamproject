@@ -53,7 +53,24 @@ Layar saldo membaca data milik user yang sedang login:
 - `public.wallets` → `user_id`, `balance` (Rupiah), `updated_at`.
 - `public.balance_transactions` → `id`, `user_id`, `amount`, `type`, `created_at`, `order_id`.
 
-`SupabaseBalanceRepository` memfilter `user_id` dari sesi Supabase Auth. Jika wallet belum ada, saldo ditampilkan `Rp0` dan riwayat kosong. Tombol top-up masih placeholder; penulisan saldo belum diimplementasikan.
+`SupabaseBalanceRepository` memfilter `user_id` dari sesi Supabase Auth. Jika wallet belum ada, saldo ditampilkan `Rp0` dan riwayat kosong.
+
+### Top up CanteenPay
+
+Tombol **Top Up** membuka route `TopUp`. Aplikasi memanggil RPC `top_up_balance(p_amount)` karena RLS menolak insert/update langsung ke `wallets` dari client.
+
+Jalankan script berikut sekali di SQL Editor:
+
+[`../sql/canteen_pay_top_up.sql`](../sql/canteen_pay_top_up.sql)
+
+Function tersebut:
+
+- memvalidasi `auth.uid()` (harus login),
+- menolak nominal `<= 0`,
+- menambah `wallets.balance` (membuat baris wallet jika belum ada),
+- mencatat mutasi baru di `balance_transactions` dengan tipe `top_up`.
+
+Jika `balance_transactions.type` punya CHECK constraint dengan nilai selain `top_up`, sesuaikan nilai pada script. Nominal divalidasi juga di aplikasi: minimal Rp10.000 dan maksimal Rp1.000.000.
 
 ## Struktur tabel
 

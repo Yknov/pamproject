@@ -36,6 +36,8 @@ import yk.example.pamproject.ui.auth.RegisterScreen
 import yk.example.pamproject.ui.auth.RegisterViewModel
 import yk.example.pamproject.ui.canteen_pay.balance.BalanceScreen
 import yk.example.pamproject.ui.canteen_pay.balance.BalanceViewModel
+import yk.example.pamproject.ui.canteen_pay.top_up.TopUpScreen
+import yk.example.pamproject.ui.canteen_pay.top_up.TopUpViewModel
 import yk.example.pamproject.ui.catalog.detail.CatalogDetailEffect
 import yk.example.pamproject.ui.catalog.detail.CatalogDetailScreen
 import yk.example.pamproject.ui.catalog.detail.CatalogDetailViewModel
@@ -307,7 +309,6 @@ fun AppNavHost(
             composable(AppDestination.Balance.name) {
                 val viewModel: BalanceViewModel = viewModel(factory = factory)
                 val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-                val context = LocalContext.current
 
                 LaunchedEffect(Unit) {
                     viewModel.load()
@@ -319,13 +320,43 @@ fun AppNavHost(
                     selectedDestination = AppDestination.Balance,
                     onNavigate = navigate,
                     onTopUpClick = {
-                        Toast.makeText(
-                            context,
-                            "Fitur top up belum tersedia",
-                            Toast.LENGTH_SHORT,
-                        ).show()
+                        navController.navigate(AppDestination.TopUp.name) {
+                            launchSingleTop = true
+                        }
                     },
                     onRetry = viewModel::load,
+                )
+            }
+            composable(AppDestination.TopUp.name) {
+                val viewModel: TopUpViewModel = viewModel(factory = factory)
+                val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+                val context = LocalContext.current
+
+                LaunchedEffect(uiState.isSuccess) {
+                    if (uiState.isSuccess) {
+                        viewModel.consumeSuccess()
+                        Toast.makeText(context, "Top up berhasil", Toast.LENGTH_SHORT).show()
+                        if (!navController.popBackStack()) {
+                            navController.navigate(AppDestination.Balance.name) {
+                                launchSingleTop = true
+                            }
+                        }
+                    }
+                }
+
+                TopUpScreen(
+                    uiState = uiState,
+                    onAmountChange = viewModel::onAmountChange,
+                    onQuickAmountClick = viewModel::onQuickAmountClick,
+                    onMethodChange = viewModel::onMethodChange,
+                    onSubmitClick = viewModel::onSubmitClick,
+                    onBack = {
+                        if (!navController.popBackStack()) {
+                            navController.navigate(AppDestination.Balance.name) {
+                                launchSingleTop = true
+                            }
+                        }
+                    },
                 )
             }
             composable(AppDestination.Catalog.name) {

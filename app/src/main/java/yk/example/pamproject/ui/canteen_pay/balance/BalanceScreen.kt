@@ -24,7 +24,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import java.text.NumberFormat
 import java.time.LocalDateTime
 import java.time.OffsetDateTime
 import java.time.ZoneId
@@ -34,6 +33,8 @@ import yk.example.pamproject.data.canteen_pay.DummyBalanceData
 import yk.example.pamproject.domain.canteen_pay.model.BalanceTransaction
 import yk.example.pamproject.domain.canteen_pay.model.BalanceTransactionType
 import yk.example.pamproject.navigation.AppDestination
+import yk.example.pamproject.ui.canteen_pay.components.formatRupiah
+import yk.example.pamproject.ui.canteen_pay.components.formatSignedRupiah
 import yk.example.pamproject.ui.components.CanteenNavItem
 import yk.example.pamproject.ui.components.CanteenScaffold
 import yk.example.pamproject.ui.components.EmptyState
@@ -211,18 +212,8 @@ private fun BalanceTransaction.title(): String = when {
     else -> "Pembayaran"
 }
 
-private val rupiahFormatter: NumberFormat =
-    NumberFormat.getNumberInstance(Locale.forLanguageTag("id-ID"))
-
 private val dateFormatter: DateTimeFormatter =
     DateTimeFormatter.ofPattern("dd MMM yyyy, HH.mm", Locale.forLanguageTag("id-ID"))
-
-private fun formatRupiah(amount: Long): String = "Rp${rupiahFormatter.format(amount)}"
-
-private fun formatSignedRupiah(amount: Long): String {
-    val sign = if (amount >= 0) "+" else "-"
-    return "$sign" + "Rp${rupiahFormatter.format(kotlin.math.abs(amount))}"
-}
 
 private fun formatTransactionDate(raw: String): String {
     if (raw.isBlank()) return "-"

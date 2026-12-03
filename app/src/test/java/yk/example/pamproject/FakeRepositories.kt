@@ -35,13 +35,23 @@ class FakeAuthRepository(
 
 class FakeBalanceRepository(
     var getBalanceResult: Result<Balance> = Result.success(Balance(amount = 0L)),
+    var topUpResult: Result<Unit> = Result.success(Unit),
 ) : BalanceRepository {
     var loadCount = 0
         private set
+    var topUpCount = 0
+        private set
+    var topUpAmount: Long? = null
 
     override suspend fun getBalance(): Result<Balance> {
         loadCount++
         return getBalanceResult
+    }
+
+    override suspend fun topUp(amount: Long): Result<Unit> {
+        topUpCount++
+        topUpAmount = amount
+        return topUpResult
     }
 }
 

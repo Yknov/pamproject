@@ -3,6 +3,8 @@ package yk.example.pamproject.data.canteen_pay
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.postgrest.from
+import io.github.jan.supabase.postgrest.postgrest
+import io.github.jan.supabase.postgrest.rpc
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import yk.example.pamproject.domain.canteen_pay.model.Balance
@@ -53,10 +55,52 @@ class SupabaseBalanceRepository(
         )
     }
 
+    override suspend fun topUp(amount: Long): Result<Unit> = runCatching {
+        client.auth.awaitInitialization()
+        if (client.auth.currentUserOrNull() == null) {
+            throw UserFacingException("Sesi login tidak ditemukan. Silakan login ulang.")
+        }
+        if (amount <= 0L) {
+            throw UserFacingException("Nominal top up harus lebih dari 0.")
+        }
+
+        client.postgrest.rpc(
+            TOP_UP_RPC,
+            TopUpParams(amount = amount.toInt()),
+        )
+        Unit
+    }.recoverCatching { error ->
+        throw error.asTopUpError()
+    }
+
     private companion object {
         const val WALLETS_TABLE = "wallets"
         const val TRANSACTIONS_TABLE = "balance_transactions"
+        const val TOP_UP_RPC = "top_up_balance"
         const val MAX_TRANSACTIONS = 50
+    }
+}
+
+@Serializable
+private data class TopUpParams(
+    @SerialName("p_amount")
+    val amount: Int,
+)
+
+private fun Throwable.asTopUpError(): Throwable {
+    val message = message.orEmpty()
+    val isMissingRpc = message.contains("top_up_balance", ignoreCase = true) &&
+        (
+            message.contains("could not find", ignoreCase = true) ||
+                message.contains("does not exist", ignoreCase = true) ||
+                message.contains("schema cache", ignoreCase = true)
+            )
+    return if (isMissingRpc) {
+        UserFacingException(
+            "Top up belum aktif di server. Minta admin menjalankan SQL RPC top_up_balance.",
+        )
+    } else {
+        this
     }
 }
 
