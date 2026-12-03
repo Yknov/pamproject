@@ -3,6 +3,7 @@ package yk.example.pamproject
 import yk.example.pamproject.domain.auth.model.UserSession
 import yk.example.pamproject.domain.auth.repository.AuthRepository
 import yk.example.pamproject.domain.canteen_pay.model.Balance
+import yk.example.pamproject.domain.canteen_pay.model.BalanceTransaction
 import yk.example.pamproject.domain.canteen_pay.repository.BalanceRepository
 import yk.example.pamproject.domain.catalog.model.Menu
 import yk.example.pamproject.domain.catalog.repository.CatalogRepository
@@ -35,6 +36,7 @@ class FakeAuthRepository(
 
 class FakeBalanceRepository(
     var getBalanceResult: Result<Balance> = Result.success(Balance(amount = 0L)),
+    var getTransactionResult: Result<BalanceTransaction?> = Result.success(null),
     var topUpResult: Result<Unit> = Result.success(Unit),
 ) : BalanceRepository {
     var loadCount = 0
@@ -42,10 +44,16 @@ class FakeBalanceRepository(
     var topUpCount = 0
         private set
     var topUpAmount: Long? = null
+    var lastTransactionId: String? = null
 
     override suspend fun getBalance(): Result<Balance> {
         loadCount++
         return getBalanceResult
+    }
+
+    override suspend fun getTransaction(id: String): Result<BalanceTransaction?> {
+        lastTransactionId = id
+        return getTransactionResult
     }
 
     override suspend fun topUp(amount: Long): Result<Unit> {

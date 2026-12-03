@@ -36,6 +36,8 @@ import yk.example.pamproject.ui.auth.RegisterScreen
 import yk.example.pamproject.ui.auth.RegisterViewModel
 import yk.example.pamproject.ui.canteen_pay.balance.BalanceScreen
 import yk.example.pamproject.ui.canteen_pay.balance.BalanceViewModel
+import yk.example.pamproject.ui.canteen_pay.detail.MutationDetailScreen
+import yk.example.pamproject.ui.canteen_pay.detail.MutationDetailViewModel
 import yk.example.pamproject.ui.canteen_pay.top_up.TopUpScreen
 import yk.example.pamproject.ui.canteen_pay.top_up.TopUpViewModel
 import yk.example.pamproject.ui.catalog.detail.CatalogDetailEffect
@@ -324,7 +326,36 @@ fun AppNavHost(
                             launchSingleTop = true
                         }
                     },
+                    onTransactionClick = { transactionId ->
+                        navController.navigate(
+                            detailRoute(AppDestination.MutationDetail, transactionId),
+                        )
+                    },
                     onRetry = viewModel::load,
+                )
+            }
+            composable(
+                route = "${AppDestination.MutationDetail.name}/{transactionId}",
+                arguments = listOf(navArgument("transactionId") { type = NavType.StringType }),
+            ) { entry ->
+                val transactionId = entry.arguments?.getString("transactionId").orEmpty()
+                val viewModel: MutationDetailViewModel = viewModel(factory = factory)
+                val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+                LaunchedEffect(transactionId) {
+                    viewModel.load(transactionId)
+                }
+
+                MutationDetailScreen(
+                    uiState = uiState,
+                    onBack = {
+                        if (!navController.popBackStack()) {
+                            navController.navigate(AppDestination.Balance.name) {
+                                launchSingleTop = true
+                            }
+                        }
+                    },
+                    onRetry = { viewModel.load(transactionId) },
                 )
             }
             composable(AppDestination.TopUp.name) {

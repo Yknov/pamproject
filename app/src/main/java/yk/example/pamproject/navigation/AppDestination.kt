@@ -9,6 +9,7 @@ enum class AppDestination {
     EditProfile,
     Balance,
     TopUp,
+    MutationDetail,
     Catalog,
     CatalogDetail,
     CatalogForm,

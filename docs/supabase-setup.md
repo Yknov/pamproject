@@ -53,6 +53,8 @@ Layar saldo membaca data milik user yang sedang login:
 - `public.wallets` → `user_id`, `balance` (Rupiah), `updated_at`.
 - `public.balance_transactions` → `id`, `user_id`, `amount`, `type`, `created_at`, `order_id`.
 
+Alur layarnya: `Balance` (saldo + riwayat) → `TopUp` (form nominal/metode) dan `MutationDetail/{transactionId}` (rincian mutasi masuk/keluar).
+
 `SupabaseBalanceRepository` memfilter `user_id` dari sesi Supabase Auth. Jika wallet belum ada, saldo ditampilkan `Rp0` dan riwayat kosong.
 
 ### Top up CanteenPay

@@ -55,6 +55,23 @@ class SupabaseBalanceRepository(
         )
     }
 
+    override suspend fun getTransaction(id: String): Result<BalanceTransaction?> = runCatching {
+        client.auth.awaitInitialization()
+        val userId = client.auth.currentUserOrNull()?.id
+            ?: throw UserFacingException("Sesi login tidak ditemukan. Silakan login ulang.")
+
+        client.from(TRANSACTIONS_TABLE)
+            .select {
+                filter {
+                    eq("id", id)
+                    eq("user_id", userId)
+                }
+            }
+            .decodeList<BalanceTransactionDto>()
+            .firstOrNull()
+            ?.toDomain()
+    }
+
     override suspend fun topUp(amount: Long): Result<Unit> = runCatching {
         client.auth.awaitInitialization()
         if (client.auth.currentUserOrNull() == null) {

@@ -1,6 +1,7 @@
 package yk.example.pamproject.ui.canteen_pay.balance
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -24,17 +25,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import java.time.LocalDateTime
-import java.time.OffsetDateTime
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-import java.util.Locale
 import yk.example.pamproject.data.canteen_pay.DummyBalanceData
 import yk.example.pamproject.domain.canteen_pay.model.BalanceTransaction
 import yk.example.pamproject.domain.canteen_pay.model.BalanceTransactionType
 import yk.example.pamproject.navigation.AppDestination
 import yk.example.pamproject.ui.canteen_pay.components.formatRupiah
 import yk.example.pamproject.ui.canteen_pay.components.formatSignedRupiah
+import yk.example.pamproject.ui.canteen_pay.components.formatTransactionDate
 import yk.example.pamproject.ui.components.CanteenNavItem
 import yk.example.pamproject.ui.components.CanteenScaffold
 import yk.example.pamproject.ui.components.EmptyState
@@ -51,6 +48,7 @@ fun BalanceScreen(
     selectedDestination: AppDestination,
     onNavigate: (AppDestination) -> Unit,
     onTopUpClick: () -> Unit,
+    onTransactionClick: (String) -> Unit,
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -112,7 +110,10 @@ fun BalanceScreen(
                     }
                 } else {
                     items(items = uiState.transactions, key = { it.id }) { transaction ->
-                        BalanceTransactionItem(transaction = transaction)
+                        BalanceTransactionItem(
+                            transaction = transaction,
+                            onClick = { onTransactionClick(transaction.id) },
+                        )
                     }
                 }
             }
@@ -164,10 +165,13 @@ private fun BalanceCard(
 @Composable
 private fun BalanceTransactionItem(
     transaction: BalanceTransaction,
+    onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Surface(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick),
         color = MaterialTheme.colorScheme.surface,
         shape = RoundedCornerShape(16.dp),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
@@ -212,20 +216,6 @@ private fun BalanceTransaction.title(): String = when {
     else -> "Pembayaran"
 }
 
-private val dateFormatter: DateTimeFormatter =
-    DateTimeFormatter.ofPattern("dd MMM yyyy, HH.mm", Locale.forLanguageTag("id-ID"))
-
-private fun formatTransactionDate(raw: String): String {
-    if (raw.isBlank()) return "-"
-    return runCatching {
-        OffsetDateTime.parse(raw)
-            .atZoneSameInstant(ZoneId.systemDefault())
-            .format(dateFormatter)
-    }.recoverCatching {
-        LocalDateTime.parse(raw).format(dateFormatter)
-    }.getOrElse { raw }
-}
-
 @Preview(showBackground = true)
 @Composable
 private fun BalanceScreenPreview() {
@@ -236,6 +226,7 @@ private fun BalanceScreenPreview() {
             selectedDestination = AppDestination.Balance,
             onNavigate = {},
             onTopUpClick = {},
+            onTransactionClick = {},
             onRetry = {},
         )
     }

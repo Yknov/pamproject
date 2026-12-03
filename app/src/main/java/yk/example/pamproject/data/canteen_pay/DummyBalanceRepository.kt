@@ -20,6 +20,9 @@ class DummyBalanceRepository : BalanceRepository {
 
     override suspend fun getBalance(): Result<Balance> = Result.success(balance)
 
+    override suspend fun getTransaction(id: String): Result<BalanceTransaction?> =
+        Result.success(balance.transactions.firstOrNull { it.id == id })
+
     override suspend fun topUp(amount: Long): Result<Unit> = runCatching {
         if (amount <= 0L) {
             throw UserFacingException("Nominal top up harus lebih dari 0.")
