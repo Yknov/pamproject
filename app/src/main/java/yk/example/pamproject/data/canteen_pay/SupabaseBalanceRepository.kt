@@ -112,7 +112,7 @@ private data class WalletDto(
 )
 
 @Serializable
-private data class BalanceTransactionDto(
+internal data class BalanceTransactionDto(
     val id: String,
     val amount: Long,
     val type: String? = null,
@@ -129,9 +129,16 @@ private data class BalanceTransactionDto(
             amount >= 0 -> BalanceTransactionType.TOP_UP
             else -> BalanceTransactionType.PAYMENT
         }
+        // Database menyimpan amount > 0 untuk semua tipe. Arah mutasi
+        // ditentukan oleh type, lalu dinormalkan menjadi nominal bertanda
+        // agar UI tidak perlu tahu detail penyimpanan database.
+        val signedAmount = when (resolvedType) {
+            BalanceTransactionType.TOP_UP -> kotlin.math.abs(amount)
+            BalanceTransactionType.PAYMENT -> -kotlin.math.abs(amount)
+        }
         return BalanceTransaction(
             id = id,
-            amount = amount,
+            amount = signedAmount,
             type = resolvedType,
             createdAt = createdAt.orEmpty(),
             orderId = orderId,

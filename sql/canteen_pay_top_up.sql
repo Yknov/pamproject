@@ -35,15 +35,45 @@ begin
   end if;
 
   insert into public.balance_transactions (user_id, amount, type, created_at)
-  values (v_user_id, p_amount, 'top_up', now());
+  values (v_user_id, p_amount, 'topup', now());
 end;
 $$;
 
 revoke all on function public.top_up_balance(integer) from public;
 grant execute on function public.top_up_balance(integer) to authenticated;
 
+-- ============================================================
+-- Akses baca untuk user yang login.
+-- Tanpa policy SELECT, RPC tetap bisa menulis tetapi aplikasi tidak
+-- bisa membaca wallet/transaksi miliknya sendiri.
+-- ============================================================
+
+alter table public.wallets enable row level security;
+alter table public.balance_transactions enable row level security;
+
+drop policy if exists "wallets_select_own" on public.wallets;
+create policy "wallets_select_own"
+on public.wallets
+for select
+to authenticated
+using (auth.uid() = user_id);
+
+drop policy if exists "balance_transactions_select_own" on public.balance_transactions;
+create policy "balance_transactions_select_own"
+on public.balance_transactions
+for select
+to authenticated
+using (auth.uid() = user_id);
+
+grant select on public.wallets to authenticated;
+grant select on public.balance_transactions to authenticated;
+
 -- Catatan:
--- 1. Jika kolom balance_transactions.type punya CHECK constraint dengan
---    nilai selain 'top_up', sesuaikan nilai pada INSERT di atas.
--- 2. Function ini hanya bisa dipanggil oleh user yang sudah login.
--- 3. Nominal divalidasi lagi di aplikasi (minimal Rp10.000, maksimal Rp1.000.000).
+-- 1. CHECK constraint balance_transactions_type_check di project ini
+--    memakai nilai 'topup', 'spend', dan 'refund'. Jika project lain
+--    memakai nilai berbeda, sesuaikan nilai pada INSERT di atas.
+-- 2. CHECK constraint balance_transactions_amount_check adalah amount > 0.
+--    Karena itu pembayaran disimpan positif dengan type 'spend'; aplikasi
+--    menormalkannya menjadi nominal negatif saat ditampilkan.
+-- 3. Function ini hanya bisa dipanggil oleh user yang sudah login.
+-- 4. Nominal divalidasi lagi di aplikasi (minimal Rp10.000, maksimal Rp1.000.000).

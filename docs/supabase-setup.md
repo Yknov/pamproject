@@ -68,9 +68,10 @@ Function tersebut:
 - memvalidasi `auth.uid()` (harus login),
 - menolak nominal `<= 0`,
 - menambah `wallets.balance` (membuat baris wallet jika belum ada),
-- mencatat mutasi baru di `balance_transactions` dengan tipe `top_up`.
+- mencatat mutasi baru di `balance_transactions` dengan tipe `topup`,
+- menambahkan policy RLS agar user bisa membaca wallet dan transaksinya sendiri.
 
-Jika `balance_transactions.type` punya CHECK constraint dengan nilai selain `top_up`, sesuaikan nilai pada script. Nominal divalidasi juga di aplikasi: minimal Rp10.000 dan maksimal Rp1.000.000.
+CHECK constraint `balance_transactions_type_check` di project ini memakai nilai `topup`, `spend`, dan `refund`. Jika project lain memakai nilai berbeda, sesuaikan nilai pada `INSERT` di script. Nominal divalidasi juga di aplikasi: minimal Rp10.000 dan maksimal Rp1.000.000.
 
 ## Struktur tabel
 
@@ -81,7 +82,7 @@ Jika `balance_transactions.type` punya CHECK constraint dengan nilai selain `top
 | `public.menus` | Katalog menu | `price` dalam Rupiah; `image_uri` URL gambar |
 | `public.reviews` | Rating & ulasan | `stars` 1–5; `author_name` diisi otomatis dari profil |
 | `public.wallets` | Saldo CanteenPay per user | Sudah tersedia; `balance` dalam Rupiah |
-| `public.balance_transactions` | Riwayat top up/pembayaran | Sudah tersedia; `amount` positif untuk top up, negatif untuk pembayaran |
+| `public.balance_transactions` | Riwayat top up/pembayaran | Sudah tersedia; `amount` disimpan positif dan arahnya ditentukan `type` (`topup`/`spend`/`refund`) |
 
 View siap pakai:
 
