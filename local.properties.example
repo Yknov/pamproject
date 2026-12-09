@@ -1,0 +1,9 @@
+# Salin file ini menjadi local.properties, lalu isi dengan kredensial Supabase project Anda.
+# local.properties sudah masuk .gitignore, jangan commit kredensial ini.
+
+# Dari Supabase Dashboard -> Project Settings -> API
+supabase.url=https://YOUR_PROJECT.supabase.co
+supabase.anonKey=YOUR_SUPABASE_ANON_KEY
+
+# sdk.dir biasanya diisi otomatis oleh Android Studio, misalnya:
+# sdk.dir=/home/user/android_sdk
