@@ -10,12 +10,14 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import yk.example.pamproject.domain.catalog.repository.CatalogRepository
+import yk.example.pamproject.domain.favorites.repository.FavoriteRepository
 import yk.example.pamproject.domain.reviews.repository.ReviewRepository
 import yk.example.pamproject.ui.util.userMessage
 
 class CatalogDetailViewModel(
     private val catalogRepository: CatalogRepository,
     private val reviewRepository: ReviewRepository,
+    private val favoriteRepository: FavoriteRepository,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(CatalogDetailUiState())
@@ -32,14 +34,49 @@ class CatalogDetailViewModel(
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, errorMessage = null) }
             val menuResult = catalogRepository.getMenuByName(menuName)
+            val menu = menuResult.getOrNull()
             val reviewsResult = reviewRepository.getReviews(menuName)
+            val favoriteResult = if (menu != null && menu.id.isNotBlank()) {
+                favoriteRepository.isFavorite(menu.id)
+            } else {
+                Result.success(false)
+            }
             _uiState.update { state ->
                 state.copy(
                     isLoading = false,
-                    menu = menuResult.getOrNull(),
+                    menu = menu,
                     reviews = reviewsResult.getOrDefault(emptyList()),
-                    errorMessage = userMessage(listOf(menuResult.exceptionOrNull(), reviewsResult.exceptionOrNull()), "Gagal memuat data."),
+                    isFavorite = favoriteResult.getOrDefault(false),
+                    errorMessage = userMessage(
+                        listOf(menuResult.exceptionOrNull(), reviewsResult.exceptionOrNull(), favoriteResult.exceptionOrNull()),
+                        "Gagal memuat data.",
+                    ),
                 )
+            }
+        }
+    }
+
+    fun toggleFavorite() {
+        val menu = _uiState.value.menu ?: return
+        val menuId = menu.id
+        if (menuId.isBlank() || _uiState.value.isFavoriteBusy) return
+        val targetValue = !_uiState.value.isFavorite
+        viewModelScope.launch {
+            _uiState.update { it.copy(isFavoriteBusy = true, errorMessage = null) }
+            val result = if (targetValue) {
+                favoriteRepository.addFavorite(menuId)
+            } else {
+                favoriteRepository.removeFavorite(menuId)
+            }
+            result.onSuccess {
+                _uiState.update { it.copy(isFavoriteBusy = false, isFavorite = targetValue) }
+            }.onFailure { error ->
+                _uiState.update {
+                    it.copy(
+                        isFavoriteBusy = false,
+                        errorMessage = userMessage(error, "Gagal memperbarui favorit."),
+                    )
+                }
             }
         }
     }

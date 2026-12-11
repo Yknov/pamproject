@@ -8,6 +8,8 @@ data class CatalogDetailUiState(
     val reviews: List<Review> = emptyList(),
     val isLoading: Boolean = false,
     val isDeleting: Boolean = false,
+    val isFavorite: Boolean = false,
+    val isFavoriteBusy: Boolean = false,
     val errorMessage: String? = null,
 ) {
     val averageRating: Double

@@ -48,6 +48,8 @@ import yk.example.pamproject.ui.catalog.form.CatalogFormScreen
 import yk.example.pamproject.ui.catalog.form.CatalogFormViewModel
 import yk.example.pamproject.ui.catalog.list.CatalogListScreen
 import yk.example.pamproject.ui.catalog.list.CatalogListViewModel
+import yk.example.pamproject.ui.favorites.list.FavoritesListScreen
+import yk.example.pamproject.ui.favorites.list.FavoritesListViewModel
 import yk.example.pamproject.ui.components.CanteenNavItem
 import yk.example.pamproject.ui.components.InfoPanel
 import yk.example.pamproject.ui.home.admin.AdminHomeScreen
@@ -88,6 +90,7 @@ fun AppNavHost(
     val userNav = listOf(
         CanteenNavItem("Beranda", AppDestination.UserHome),
         CanteenNavItem("Menu", AppDestination.Catalog),
+        CanteenNavItem("Favorit", AppDestination.Favorites),
         CanteenNavItem("Saldo", AppDestination.Balance),
         // CanteenNavItem("Stand", AppDestination.StandList),
         // CanteenNavItem("Ulasan", AppDestination.Reviews),
@@ -457,6 +460,7 @@ fun AppNavHost(
                         )
                     },
                     onDelete = viewModel::deleteMenu,
+                    onToggleFavorite = viewModel::toggleFavorite,
                 )
             }
             composable(
@@ -508,6 +512,24 @@ fun AppNavHost(
                         }
                     },
                     onSave = viewModel::onSaveClick,
+                )
+            }
+            composable(AppDestination.Favorites.name) {
+                val viewModel: FavoritesListViewModel = viewModel(factory = factory)
+                val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+                LaunchedEffect(Unit) {
+                    viewModel.load()
+                }
+
+                FavoritesListScreen(
+                    uiState = uiState,
+                    navItems = userNav,
+                    selectedDestination = AppDestination.Favorites,
+                    onNavigate = navigate,
+                    onOpenMenu = { menuName ->
+                        navController.navigate(detailRoute(AppDestination.CatalogDetail, menuName))
+                    },
                 )
             }
             composable(AppDestination.StandList.name) {

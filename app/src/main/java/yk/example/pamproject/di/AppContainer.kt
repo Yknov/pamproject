@@ -6,6 +6,8 @@ import yk.example.pamproject.data.canteen_pay.DummyBalanceRepository
 import yk.example.pamproject.data.canteen_pay.SupabaseBalanceRepository
 import yk.example.pamproject.data.catalog.DummyCatalogRepository
 import yk.example.pamproject.data.catalog.SupabaseCatalogRepository
+import yk.example.pamproject.data.favorites.DummyFavoriteRepository
+import yk.example.pamproject.data.favorites.SupabaseFavoriteRepository
 import yk.example.pamproject.data.profile.DummyProfileRepository
 import yk.example.pamproject.data.remote.supabase.SupabaseClientProvider
 import yk.example.pamproject.data.remote.supabase.SupabaseConfig
@@ -16,6 +18,7 @@ import yk.example.pamproject.data.stands.SupabaseStandRepository
 import yk.example.pamproject.domain.auth.repository.AuthRepository
 import yk.example.pamproject.domain.canteen_pay.repository.BalanceRepository
 import yk.example.pamproject.domain.catalog.repository.CatalogRepository
+import yk.example.pamproject.domain.favorites.repository.FavoriteRepository
 import yk.example.pamproject.domain.profile.repository.ProfileRepository
 import yk.example.pamproject.domain.reviews.repository.ReviewRepository
 import yk.example.pamproject.domain.stands.repository.StandRepository
@@ -65,6 +68,14 @@ class AppContainer {
             SupabaseStandRepository(SupabaseClientProvider.client)
         } else {
             DummyStandRepository()
+        }
+    }
+
+    val favoriteRepository: FavoriteRepository by lazy {
+        if (SupabaseConfig.isConfigured) {
+            SupabaseFavoriteRepository(SupabaseClientProvider.client)
+        } else {
+            DummyFavoriteRepository()
         }
     }
 }

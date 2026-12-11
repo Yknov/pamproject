@@ -10,6 +10,7 @@ import yk.example.pamproject.ui.canteen_pay.top_up.TopUpViewModel
 import yk.example.pamproject.ui.catalog.detail.CatalogDetailViewModel
 import yk.example.pamproject.ui.catalog.form.CatalogFormViewModel
 import yk.example.pamproject.ui.catalog.list.CatalogListViewModel
+import yk.example.pamproject.ui.favorites.list.FavoritesListViewModel
 import yk.example.pamproject.ui.home.admin.AdminHomeViewModel
 import yk.example.pamproject.ui.home.user.UserHomeViewModel
 import yk.example.pamproject.ui.profile.EditProfileViewModel
@@ -43,11 +44,13 @@ class CanteenViewModelFactory(
         CatalogDetailViewModel::class.java -> CatalogDetailViewModel(
             container.catalogRepository,
             container.reviewRepository,
+            container.favoriteRepository,
         )
         CatalogFormViewModel::class.java -> CatalogFormViewModel(
             container.catalogRepository,
             container.standRepository,
         )
+        FavoritesListViewModel::class.java -> FavoritesListViewModel(container.favoriteRepository)
         StandListViewModel::class.java -> StandListViewModel(container.standRepository)
         StandDetailViewModel::class.java -> StandDetailViewModel(container.standRepository)
         StandFormViewModel::class.java -> StandFormViewModel(container.standRepository)

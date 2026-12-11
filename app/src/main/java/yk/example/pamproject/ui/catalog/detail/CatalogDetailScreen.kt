@@ -10,8 +10,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -40,6 +43,7 @@ fun CatalogDetailScreen(
     onReviews: (String, String) -> Unit,
     onEdit: () -> Unit,
     onDelete: () -> Unit,
+    onToggleFavorite: () -> Unit,
 ) {
     val menu = uiState.menu
     CanteenScaffold(title = "Detail menu", onBack = onBack) { padding ->
@@ -77,7 +81,34 @@ fun CatalogDetailScreen(
                     .height(190.dp),
                 showLabel = false,
             )
-            PageIntro(menu.name.replaceFirstChar { it.uppercase() }, "${menu.stand} · ${menu.category}")
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.Top,
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    PageIntro(
+                        menu.name.replaceFirstChar { it.uppercase() },
+                        "${menu.stand} · ${menu.category}",
+                    )
+                }
+                if (!isAdmin) {
+                    IconButton(
+                        onClick = onToggleFavorite,
+                        enabled = !uiState.isFavoriteBusy && menu.id.isNotBlank(),
+                    ) {
+                        Icon(
+                            imageVector = if (uiState.isFavorite) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
+                            contentDescription = if (uiState.isFavorite) "Hapus dari favorit" else "Simpan ke favorit",
+                            tint = if (uiState.isFavorite) {
+                                MaterialTheme.colorScheme.error
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            },
+                        )
+                    }
+                }
+            }
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,

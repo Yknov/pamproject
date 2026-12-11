@@ -13,6 +13,7 @@ enum class AppDestination {
     Catalog,
     CatalogDetail,
     CatalogForm,
+    Favorites,
     StandList,
     StandDetail,
     StandForm,
