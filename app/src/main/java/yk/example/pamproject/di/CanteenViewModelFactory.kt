@@ -4,6 +4,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import yk.example.pamproject.ui.auth.LoginViewModel
 import yk.example.pamproject.ui.auth.RegisterViewModel
+import yk.example.pamproject.ui.canteen_pay.balance.BalanceViewModel
+import yk.example.pamproject.ui.canteen_pay.detail.MutationDetailViewModel
+import yk.example.pamproject.ui.canteen_pay.top_up.TopUpViewModel
 import yk.example.pamproject.ui.catalog.detail.CatalogDetailViewModel
 import yk.example.pamproject.ui.catalog.form.CatalogFormViewModel
 import yk.example.pamproject.ui.catalog.list.CatalogListViewModel
@@ -56,6 +59,9 @@ class CanteenViewModelFactory(
         )
         ProfileViewModel::class.java -> ProfileViewModel(container.profileRepository)
         EditProfileViewModel::class.java -> EditProfileViewModel(container.profileRepository)
+        BalanceViewModel::class.java -> BalanceViewModel(container.balanceRepository)
+        TopUpViewModel::class.java -> TopUpViewModel(container.balanceRepository)
+        MutationDetailViewModel::class.java -> MutationDetailViewModel(container.balanceRepository)
         else -> error("ViewModel tidak terdaftar: ${modelClass.name}")
     } as T
 }

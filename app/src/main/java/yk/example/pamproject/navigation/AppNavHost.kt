@@ -1,6 +1,7 @@
 package yk.example.pamproject.navigation
 
 import android.net.Uri
+import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,6 +17,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -32,6 +34,12 @@ import yk.example.pamproject.ui.auth.LoginViewModel
 import yk.example.pamproject.ui.auth.RegisterEffect
 import yk.example.pamproject.ui.auth.RegisterScreen
 import yk.example.pamproject.ui.auth.RegisterViewModel
+import yk.example.pamproject.ui.canteen_pay.balance.BalanceScreen
+import yk.example.pamproject.ui.canteen_pay.balance.BalanceViewModel
+import yk.example.pamproject.ui.canteen_pay.detail.MutationDetailScreen
+import yk.example.pamproject.ui.canteen_pay.detail.MutationDetailViewModel
+import yk.example.pamproject.ui.canteen_pay.top_up.TopUpScreen
+import yk.example.pamproject.ui.canteen_pay.top_up.TopUpViewModel
 import yk.example.pamproject.ui.catalog.detail.CatalogDetailEffect
 import yk.example.pamproject.ui.catalog.detail.CatalogDetailScreen
 import yk.example.pamproject.ui.catalog.detail.CatalogDetailViewModel
@@ -80,6 +88,7 @@ fun AppNavHost(
     val userNav = listOf(
         CanteenNavItem("Beranda", AppDestination.UserHome),
         CanteenNavItem("Menu", AppDestination.Catalog),
+        CanteenNavItem("Saldo", AppDestination.Balance),
         // CanteenNavItem("Stand", AppDestination.StandList),
         // CanteenNavItem("Ulasan", AppDestination.Reviews),
         CanteenNavItem("Profil", AppDestination.Profile),
@@ -297,6 +306,88 @@ fun AppNavHost(
                         }
                     },
                     onSave = viewModel::onSaveClick,
+                )
+            }
+            composable(AppDestination.Balance.name) {
+                val viewModel: BalanceViewModel = viewModel(factory = factory)
+                val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+                LaunchedEffect(Unit) {
+                    viewModel.load()
+                }
+
+                BalanceScreen(
+                    uiState = uiState,
+                    navItems = navItems,
+                    selectedDestination = AppDestination.Balance,
+                    onNavigate = navigate,
+                    onTopUpClick = {
+                        navController.navigate(AppDestination.TopUp.name) {
+                            launchSingleTop = true
+                        }
+                    },
+                    onTransactionClick = { transactionId ->
+                        navController.navigate(
+                            detailRoute(AppDestination.MutationDetail, transactionId),
+                        )
+                    },
+                    onRetry = viewModel::load,
+                )
+            }
+            composable(
+                route = "${AppDestination.MutationDetail.name}/{transactionId}",
+                arguments = listOf(navArgument("transactionId") { type = NavType.StringType }),
+            ) { entry ->
+                val transactionId = entry.arguments?.getString("transactionId").orEmpty()
+                val viewModel: MutationDetailViewModel = viewModel(factory = factory)
+                val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+                LaunchedEffect(transactionId) {
+                    viewModel.load(transactionId)
+                }
+
+                MutationDetailScreen(
+                    uiState = uiState,
+                    onBack = {
+                        if (!navController.popBackStack()) {
+                            navController.navigate(AppDestination.Balance.name) {
+                                launchSingleTop = true
+                            }
+                        }
+                    },
+                    onRetry = { viewModel.load(transactionId) },
+                )
+            }
+            composable(AppDestination.TopUp.name) {
+                val viewModel: TopUpViewModel = viewModel(factory = factory)
+                val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+                val context = LocalContext.current
+
+                LaunchedEffect(uiState.isSuccess) {
+                    if (uiState.isSuccess) {
+                        viewModel.consumeSuccess()
+                        Toast.makeText(context, "Top up berhasil", Toast.LENGTH_SHORT).show()
+                        if (!navController.popBackStack()) {
+                            navController.navigate(AppDestination.Balance.name) {
+                                launchSingleTop = true
+                            }
+                        }
+                    }
+                }
+
+                TopUpScreen(
+                    uiState = uiState,
+                    onAmountChange = viewModel::onAmountChange,
+                    onQuickAmountClick = viewModel::onQuickAmountClick,
+                    onMethodChange = viewModel::onMethodChange,
+                    onSubmitClick = viewModel::onSubmitClick,
+                    onBack = {
+                        if (!navController.popBackStack()) {
+                            navController.navigate(AppDestination.Balance.name) {
+                                launchSingleTop = true
+                            }
+                        }
+                    },
                 )
             }
             composable(AppDestination.Catalog.name) {

@@ -19,6 +19,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.AccountBalanceWallet
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Info
@@ -191,6 +192,7 @@ private fun navIconForDestination(destination: AppDestination): ImageVector = wh
     AppDestination.StandList -> Icons.Filled.Storefront
     AppDestination.Reviews -> Icons.Filled.Star
     AppDestination.Profile -> Icons.Filled.Person
+    AppDestination.Balance -> Icons.Filled.AccountBalanceWallet
     else -> Icons.Filled.Info
 }
 
