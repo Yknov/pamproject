@@ -1,10 +1,9 @@
 package yk.example.pamproject.ui.catalog.components
 
-import android.graphics.BitmapFactory
-import android.net.Uri
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.LocalDrink
@@ -14,17 +13,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
+import coil.compose.SubcomposeAsyncImage
 
 @Composable
 internal fun FoodImagePlaceholder(
@@ -73,34 +66,48 @@ internal fun MenuImageThumbnail(
     modifier: Modifier = Modifier,
     contentScale: ContentScale = ContentScale.Crop,
 ) {
-    val bitmap = rememberBitmapFromUri(imageUri)
-    if (bitmap != null) {
-        Image(
-            bitmap = bitmap,
-            contentDescription = "Foto menu",
-            modifier = modifier,
-            contentScale = contentScale,
-        )
-    } else {
+    if (imageUri.isNullOrBlank()) {
         FoodImagePlaceholder(category = category, modifier = modifier)
+        return
     }
+    SubcomposeAsyncImage(
+        model = imageUri,
+        contentDescription = "Foto menu",
+        modifier = modifier,
+        contentScale = contentScale,
+        loading = {
+            FoodImagePlaceholder(category = category, modifier = Modifier.fillMaxSize(), showLabel = false)
+        },
+        error = {
+            FoodImagePlaceholder(category = category, modifier = Modifier.fillMaxSize())
+        },
+    )
 }
 
 @Composable
-internal fun rememberBitmapFromUri(uriString: String?): ImageBitmap? {
-    val context = LocalContext.current
-    val state = produceState<ImageBitmap?>(initialValue = null, key1 = uriString) {
-        value = if (uriString.isNullOrBlank()) {
-            null
-        } else {
-            withContext(Dispatchers.IO) {
-                runCatching {
-                    context.contentResolver.openInputStream(Uri.parse(uriString))?.use { stream ->
-                        BitmapFactory.decodeStream(stream)?.asImageBitmap()
-                    }
-                }.getOrNull()
-            }
-        }
+internal fun MenuImage(
+    imageUri: String?,
+    category: String,
+    modifier: Modifier = Modifier,
+    contentScale: ContentScale = ContentScale.Crop,
+    showLabel: Boolean = true,
+) {
+    if (imageUri.isNullOrBlank()) {
+        FoodImagePlaceholder(category = category, modifier = modifier, showLabel = showLabel)
+        return
     }
-    return state.value
+    SubcomposeAsyncImage(
+        model = imageUri,
+        contentDescription = "Foto menu",
+        modifier = modifier,
+        contentScale = contentScale,
+        loading = {
+            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                FoodImagePlaceholder(category = category, modifier = Modifier.fillMaxSize(), showLabel = false)
+            }
+        },
+        error = {
+            FoodImagePlaceholder(category = category, modifier = Modifier.fillMaxSize(), showLabel = showLabel)
+        },
+    )
 }

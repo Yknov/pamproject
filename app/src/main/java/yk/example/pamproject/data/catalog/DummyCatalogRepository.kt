@@ -28,6 +28,14 @@ class DummyCatalogRepository : CatalogRepository {
         Unit
     }
 
+    override suspend fun uploadMenuImage(
+        fileName: String,
+        bytes: ByteArray,
+        contentType: String,
+    ): Result<String> = runCatching {
+        "https://example.invalid/menu-images/$fileName"
+    }
+
     companion object {
         val dummyMenus: List<Menu> = listOf(
             Menu(

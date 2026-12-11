@@ -122,12 +122,48 @@ class CatalogFormViewModel(
         _uiState.update { it.copy(stand = value, standId = id) }
     }
 
-    fun onImageSelected(uri: String) {
-        _uiState.update { it.copy(imageUri = uri, imageError = null) }
+    fun onImagePicked(
+        previewUri: String,
+        fileName: String,
+        bytes: ByteArray,
+        contentType: String,
+    ) {
+        viewModelScope.launch {
+            _uiState.update {
+                it.copy(
+                    localPreviewUri = previewUri,
+                    isUploadingImage = true,
+                    imageError = null,
+                    errorMessage = null,
+                )
+            }
+            catalogRepository.uploadMenuImage(
+                fileName = fileName,
+                bytes = bytes,
+                contentType = contentType,
+            ).onSuccess { uploadedUrl ->
+                _uiState.update {
+                    it.copy(
+                        imageUri = uploadedUrl,
+                        localPreviewUri = previewUri,
+                        isUploadingImage = false,
+                        imageError = null,
+                    )
+                }
+            }.onFailure { error ->
+                _uiState.update {
+                    it.copy(
+                        localPreviewUri = null,
+                        isUploadingImage = false,
+                        imageError = userMessage(error, "Gagal mengunggah gambar."),
+                    )
+                }
+            }
+        }
     }
 
     fun onImageCleared() {
-        _uiState.update { it.copy(imageUri = null, imageError = null) }
+        _uiState.update { it.copy(imageUri = null, localPreviewUri = null, imageError = null) }
     }
 
     fun onImageError(message: String) {

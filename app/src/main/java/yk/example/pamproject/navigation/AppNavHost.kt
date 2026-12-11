@@ -499,7 +499,7 @@ fun AppNavHost(
                     onDescriptionChange = viewModel::onDescriptionChange,
                     onCategoryChange = viewModel::onCategoryChange,
                     onStandChange = viewModel::onStandChange,
-                    onImageSelected = viewModel::onImageSelected,
+                    onImagePicked = viewModel::onImagePicked,
                     onImageCleared = viewModel::onImageCleared,
                     onImageError = viewModel::onImageError,
                     onBack = {

@@ -1,6 +1,5 @@
 package yk.example.pamproject.ui.catalog.detail
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -20,12 +19,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import java.util.Locale
-import yk.example.pamproject.ui.catalog.components.FoodImagePlaceholder
-import yk.example.pamproject.ui.catalog.components.rememberBitmapFromUri
+import yk.example.pamproject.ui.catalog.components.MenuImage
 import yk.example.pamproject.ui.components.ActionRow
 import yk.example.pamproject.ui.components.CanteenScaffold
 import yk.example.pamproject.ui.components.EmptyState
@@ -72,33 +69,14 @@ fun CatalogDetailScreen(
                 }
                 return@Column
             }
-            val heroBitmap = rememberBitmapFromUri(menu.imageUri)
-            Surface(
+            MenuImage(
+                imageUri = menu.imageUri,
+                category = menu.category,
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(190.dp),
-                color = if (menu.category == "Minuman") {
-                    MaterialTheme.colorScheme.tertiaryContainer
-                } else {
-                    MaterialTheme.colorScheme.primaryContainer
-                },
-                shape = RoundedCornerShape(18.dp),
-            ) {
-                if (heroBitmap != null) {
-                    Image(
-                        bitmap = heroBitmap,
-                        contentDescription = "Foto ${menu.name}",
-                        modifier = Modifier.fillMaxSize(),
-                        contentScale = ContentScale.Crop,
-                    )
-                } else {
-                    FoodImagePlaceholder(
-                        category = menu.category,
-                        modifier = Modifier.fillMaxSize(),
-                        showLabel = false,
-                    )
-                }
-            }
+                showLabel = false,
+            )
             PageIntro(menu.name.replaceFirstChar { it.uppercase() }, "${menu.stand} · ${menu.category}")
             Row(
                 modifier = Modifier.fillMaxWidth(),
