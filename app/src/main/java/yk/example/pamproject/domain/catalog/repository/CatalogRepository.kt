@@ -12,4 +12,5 @@ interface CatalogRepository {
         bytes: ByteArray,
         contentType: String,
     ): Result<String>
+    suspend fun deleteMenuImage(imageUrl: String): Result<Unit>
 }

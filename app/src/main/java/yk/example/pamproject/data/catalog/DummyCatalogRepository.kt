@@ -36,6 +36,10 @@ class DummyCatalogRepository : CatalogRepository {
         "https://example.invalid/menu-images/$fileName"
     }
 
+    override suspend fun deleteMenuImage(imageUrl: String): Result<Unit> = runCatching {
+        Unit
+    }
+
     companion object {
         val dummyMenus: List<Menu> = listOf(
             Menu(

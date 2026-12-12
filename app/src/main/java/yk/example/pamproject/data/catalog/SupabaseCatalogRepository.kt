@@ -88,6 +88,20 @@ class SupabaseCatalogRepository(
         bucket.publicUrl(path)
     }
 
+    override suspend fun deleteMenuImage(imageUrl: String): Result<Unit> = runCatching {
+        val path = storagePathFromUrl(imageUrl) ?: return@runCatching Unit
+        client.storage.from(MENU_IMAGES_BUCKET).delete(path)
+        Unit
+    }
+
+    private fun storagePathFromUrl(imageUrl: String): String? {
+        if (imageUrl.isBlank()) return null
+        val marker = "/object/public/$MENU_IMAGES_BUCKET/"
+        val index = imageUrl.indexOf(marker)
+        if (index == -1) return null
+        return imageUrl.substring(index + marker.length).substringBefore('?').takeIf { it.isNotBlank() }
+    }
+
     private fun extensionFor(contentType: String): String = when (contentType.lowercase()) {
         "image/png" -> "png"
         "image/webp" -> "webp"

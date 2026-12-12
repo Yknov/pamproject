@@ -8,15 +8,20 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -44,6 +49,9 @@ fun CatalogDetailScreen(
     onEdit: () -> Unit,
     onDelete: () -> Unit,
     onToggleFavorite: () -> Unit,
+    onOrderQuantityChange: (Int) -> Unit,
+    onOrderNotesChange: (String) -> Unit,
+    onPlaceOrder: () -> Unit,
 ) {
     val menu = uiState.menu
     CanteenScaffold(title = "Detail menu", onBack = onBack) { padding ->
@@ -51,6 +59,7 @@ fun CatalogDetailScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
+                .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
@@ -137,13 +146,45 @@ fun CatalogDetailScreen(
                         tint = MaterialTheme.colorScheme.tertiary,
                     )
                     Text(
-                        "${String.format(Locale.US, "%.1f", uiState.averageRating)} · ${uiState.reviews.size} ulasan contoh",
+                        "${String.format(Locale.US, "%.1f", uiState.averageRating)} · ${uiState.reviews.size} ulasan",
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.tertiary,
                     )
                 }
-                Text(uiState.reviews.first().comment, style = MaterialTheme.typography.bodyMedium)
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    uiState.reviews.take(3).forEach { review ->
+                        Surface(
+                            color = MaterialTheme.colorScheme.surfaceVariant,
+                            shape = RoundedCornerShape(12.dp),
+                        ) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(12.dp),
+                                verticalArrangement = Arrangement.spacedBy(4.dp),
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Text(
+                                        review.author,
+                                        style = MaterialTheme.typography.labelLarge,
+                                        fontWeight = FontWeight.SemiBold,
+                                    )
+                                    Text(
+                                        "★ ${review.stars}",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = MaterialTheme.colorScheme.tertiary,
+                                    )
+                                }
+                                Text(review.comment, style = MaterialTheme.typography.bodyMedium)
+                            }
+                        }
+                    }
+                }
             } else {
                 Text(
                     "Belum ada ulasan untuk menu ini.",
@@ -159,7 +200,10 @@ fun CatalogDetailScreen(
             if (uiState.errorMessage != null) {
                 InfoPanel("Gagal memuat data", uiState.errorMessage)
             }
-            Spacer(Modifier.weight(1f))
+            if (uiState.orderMessage != null) {
+                InfoPanel("Pesanan", uiState.orderMessage)
+            }
+            Spacer(Modifier.height(8.dp))
             if (isAdmin) {
                 PrimaryAction("Edit menu", onEdit)
                 OutlinedButton(
@@ -173,9 +217,44 @@ fun CatalogDetailScreen(
                     Text(if (uiState.isDeleting) "Menghapus..." else "Hapus menu")
                 }
             } else {
+                Text("Pesan menu", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text("Jumlah", style = MaterialTheme.typography.bodyMedium)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        IconButton(
+                            onClick = { onOrderQuantityChange(uiState.orderQuantity - 1) },
+                            enabled = uiState.orderQuantity > 1 && !uiState.isPlacingOrder,
+                        ) {
+                            Icon(Icons.Filled.Remove, contentDescription = "Kurangi jumlah")
+                        }
+                        Text(
+                            uiState.orderQuantity.toString(),
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                        IconButton(
+                            onClick = { onOrderQuantityChange(uiState.orderQuantity + 1) },
+                            enabled = uiState.orderQuantity < 99 && !uiState.isPlacingOrder,
+                        ) {
+                            Icon(Icons.Filled.Add, contentDescription = "Tambah jumlah")
+                        }
+                    }
+                }
+                OutlinedTextField(
+                    value = uiState.orderNotes,
+                    onValueChange = onOrderNotesChange,
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text("Catatan (opsional)") },
+                    minLines = 2,
+                )
                 PrimaryAction(
-                    "Lihat & tulis ulasan",
-                    { onReviews(menu.id, menu.name) },
+                    if (uiState.isPlacingOrder) "Memproses..." else "Pesan sekarang",
+                    onPlaceOrder,
+                    enabled = !uiState.isPlacingOrder && menu.id.isNotBlank(),
                 )
             }
         }

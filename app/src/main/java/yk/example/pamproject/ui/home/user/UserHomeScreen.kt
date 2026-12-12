@@ -140,13 +140,6 @@ fun UserHomeScreen(
                     onClick = { onNavigate(AppDestination.Profile) },
                 )
             }
-
-            item {
-                InfoPanel(
-                    title = "Pratinjau CanteenKu",
-                    message = "Konten menu dan ulasan di layar ini merupakan contoh tampilan aplikasi.",
-                )
-            }
         }
     }
 }

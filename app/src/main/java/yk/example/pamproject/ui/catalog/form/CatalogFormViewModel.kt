@@ -128,6 +128,7 @@ class CatalogFormViewModel(
         bytes: ByteArray,
         contentType: String,
     ) {
+        val previousImageUrl = _uiState.value.imageUri
         viewModelScope.launch {
             _uiState.update {
                 it.copy(
@@ -150,6 +151,9 @@ class CatalogFormViewModel(
                         imageError = null,
                     )
                 }
+                if (!previousImageUrl.isNullOrBlank() && previousImageUrl != uploadedUrl) {
+                    catalogRepository.deleteMenuImage(previousImageUrl)
+                }
             }.onFailure { error ->
                 _uiState.update {
                     it.copy(
@@ -163,7 +167,13 @@ class CatalogFormViewModel(
     }
 
     fun onImageCleared() {
+        val imageUrl = _uiState.value.imageUri
         _uiState.update { it.copy(imageUri = null, localPreviewUri = null, imageError = null) }
+        if (!imageUrl.isNullOrBlank()) {
+            viewModelScope.launch {
+                catalogRepository.deleteMenuImage(imageUrl)
+            }
+        }
     }
 
     fun onImageError(message: String) {

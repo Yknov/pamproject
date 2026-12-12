@@ -249,6 +249,7 @@ fun AppNavHost(
                     uiState = uiState,
                     navItems = adminNav,
                     onNavigate = navigate,
+                    onUpdateOrderStatus = viewModel::updateOrderStatus,
                 )
             }
             composable(AppDestination.Profile.name) {
@@ -393,12 +394,19 @@ fun AppNavHost(
                     },
                 )
             }
-            composable(AppDestination.Catalog.name) {
+            composable(AppDestination.Catalog.name) { entry ->
                 val viewModel: CatalogListViewModel = viewModel(factory = factory)
                 val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+                val refresh by entry.savedStateHandle.getStateFlow("refresh", false).collectAsStateWithLifecycle()
 
                 LaunchedEffect(Unit) {
                     viewModel.load()
+                }
+                LaunchedEffect(refresh) {
+                    if (refresh) {
+                        viewModel.load()
+                        entry.savedStateHandle["refresh"] = false
+                    }
                 }
 
                 CatalogListScreen(
@@ -424,9 +432,16 @@ fun AppNavHost(
                 val dish = entry.arguments?.getString("dish").orEmpty()
                 val viewModel: CatalogDetailViewModel = viewModel(factory = factory)
                 val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+                val refresh by entry.savedStateHandle.getStateFlow("refresh", false).collectAsStateWithLifecycle()
 
                 LaunchedEffect(dish) {
                     viewModel.load(dish)
+                }
+                LaunchedEffect(refresh) {
+                    if (refresh) {
+                        viewModel.refresh()
+                        entry.savedStateHandle["refresh"] = false
+                    }
                 }
 
                 LaunchedEffect(viewModel) {
@@ -461,6 +476,9 @@ fun AppNavHost(
                     },
                     onDelete = viewModel::deleteMenu,
                     onToggleFavorite = viewModel::toggleFavorite,
+                    onOrderQuantityChange = viewModel::onOrderQuantityChange,
+                    onOrderNotesChange = viewModel::onOrderNotesChange,
+                    onPlaceOrder = viewModel::placeOrder,
                 )
             }
             composable(
@@ -488,6 +506,7 @@ fun AppNavHost(
                     viewModel.effect.collect { effect ->
                         when (effect) {
                             CatalogFormEffect.Saved -> {
+                                navController.previousBackStackEntry?.savedStateHandle?.set("refresh", true)
                                 if (!navController.popBackStack()) {
                                     navController.navigate(fallbackRoute)
                                 }
@@ -640,9 +659,16 @@ fun AppNavHost(
                 val menuName = entry.arguments?.getString("menuName").orEmpty()
                 val viewModel: ReviewListViewModel = viewModel(factory = factory)
                 val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+                val refresh by entry.savedStateHandle.getStateFlow("refresh", false).collectAsStateWithLifecycle()
 
                 LaunchedEffect(menuId, menuName) {
                     viewModel.load(menuId, menuName)
+                }
+                LaunchedEffect(refresh) {
+                    if (refresh) {
+                        viewModel.refresh()
+                        entry.savedStateHandle["refresh"] = false
+                    }
                 }
 
                 ReviewListScreen(
@@ -716,6 +742,7 @@ fun AppNavHost(
                     viewModel.effect.collect { effect ->
                         when (effect) {
                             ReviewFormEffect.Submitted -> {
+                                navController.previousBackStackEntry?.savedStateHandle?.set("refresh", true)
                                 if (!navController.popBackStack()) {
                                     navController.navigate(reviewsRoute(menuId))
                                 }

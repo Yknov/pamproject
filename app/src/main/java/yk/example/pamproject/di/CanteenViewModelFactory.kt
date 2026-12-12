@@ -39,12 +39,14 @@ class CanteenViewModelFactory(
         AdminHomeViewModel::class.java -> AdminHomeViewModel(
             container.catalogRepository,
             container.reviewRepository,
+            container.orderRepository,
         )
         CatalogListViewModel::class.java -> CatalogListViewModel(container.catalogRepository)
         CatalogDetailViewModel::class.java -> CatalogDetailViewModel(
             container.catalogRepository,
             container.reviewRepository,
             container.favoriteRepository,
+            container.orderRepository,
         )
         CatalogFormViewModel::class.java -> CatalogFormViewModel(
             container.catalogRepository,
