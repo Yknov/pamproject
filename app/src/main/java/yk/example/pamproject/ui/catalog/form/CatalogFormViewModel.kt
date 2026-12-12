@@ -122,12 +122,58 @@ class CatalogFormViewModel(
         _uiState.update { it.copy(stand = value, standId = id) }
     }
 
-    fun onImageSelected(uri: String) {
-        _uiState.update { it.copy(imageUri = uri, imageError = null) }
+    fun onImagePicked(
+        previewUri: String,
+        fileName: String,
+        bytes: ByteArray,
+        contentType: String,
+    ) {
+        val previousImageUrl = _uiState.value.imageUri
+        viewModelScope.launch {
+            _uiState.update {
+                it.copy(
+                    localPreviewUri = previewUri,
+                    isUploadingImage = true,
+                    imageError = null,
+                    errorMessage = null,
+                )
+            }
+            catalogRepository.uploadMenuImage(
+                fileName = fileName,
+                bytes = bytes,
+                contentType = contentType,
+            ).onSuccess { uploadedUrl ->
+                _uiState.update {
+                    it.copy(
+                        imageUri = uploadedUrl,
+                        localPreviewUri = previewUri,
+                        isUploadingImage = false,
+                        imageError = null,
+                    )
+                }
+                if (!previousImageUrl.isNullOrBlank() && previousImageUrl != uploadedUrl) {
+                    catalogRepository.deleteMenuImage(previousImageUrl)
+                }
+            }.onFailure { error ->
+                _uiState.update {
+                    it.copy(
+                        localPreviewUri = null,
+                        isUploadingImage = false,
+                        imageError = userMessage(error, "Gagal mengunggah gambar."),
+                    )
+                }
+            }
+        }
     }
 
     fun onImageCleared() {
-        _uiState.update { it.copy(imageUri = null, imageError = null) }
+        val imageUrl = _uiState.value.imageUri
+        _uiState.update { it.copy(imageUri = null, localPreviewUri = null, imageError = null) }
+        if (!imageUrl.isNullOrBlank()) {
+            viewModelScope.launch {
+                catalogRepository.deleteMenuImage(imageUrl)
+            }
+        }
     }
 
     fun onImageError(message: String) {

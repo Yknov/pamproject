@@ -3,108 +3,103 @@ package yk.example.pamproject.data.favorites
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.postgrest.from
+import io.github.jan.supabase.postgrest.query.Columns
+import io.github.jan.supabase.postgrest.query.Order
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import yk.example.pamproject.domain.catalog.model.Menu
 import yk.example.pamproject.domain.common.UserFacingException
-import yk.example.pamproject.domain.favorites.model.FavoriteMenu
 import yk.example.pamproject.domain.favorites.repository.FavoriteRepository
 
-/**
- * Implementasi [FavoriteRepository] menggunakan tabel `public.favorites` dan view `public.catalog_menu`
- * di Supabase (Read, Insert, Delete per user yang login).
- */
 class SupabaseFavoriteRepository(
     private val client: SupabaseClient,
 ) : FavoriteRepository {
 
-    override suspend fun getFavorites(): Result<List<FavoriteMenu>> = runCatching {
-        val userId = requireUserId()
-        val rows = client.from(FAVORITES_TABLE)
-            .select {
-                filter {
-                    eq("user_id", userId)
-                }
+    override suspend fun getFavoriteMenus(): Result<List<Menu>> = runCatching {
+        val userId = currentUserId()
+        val favoriteRows = client.from(FAVORITES_TABLE)
+            .select(Columns.list("menu_id", "created_at")) {
+                filter { eq("user_id", userId) }
+                order("created_at", Order.DESCENDING)
             }
             .decodeList<FavoriteRowDto>()
-            .sortedByDescending { it.createdAt.orEmpty() }
 
-        if (rows.isEmpty()) return@runCatching emptyList()
+        val menuIds = favoriteRows.map { it.menuId }.distinct()
+        if (menuIds.isEmpty()) return@runCatching emptyList()
 
-        val menusById = catalogMenusById()
-        rows.mapNotNull { row ->
-            menusById[row.menuId]?.let { menu -> row.toDomain(menu) }
-        }
+        val menusById = client.from(CATALOG_VIEW)
+            .select {
+                filter { isIn("id", menuIds) }
+            }
+            .decodeList<CatalogMenuDto>()
+            .associateBy { it.id }
+
+        menuIds.mapNotNull { menusById[it]?.toDomain() }
     }
 
-    override suspend fun getFavoriteByMenuId(menuId: String): Result<FavoriteMenu?> = runCatching {
+    override suspend fun getFavoriteMenuById(menuId: String): Result<Menu?> = runCatching {
         if (menuId.isBlank()) return@runCatching null
-        val userId = requireUserId()
-        val row = client.from(FAVORITES_TABLE)
-            .select {
+        val userId = currentUserId()
+        val isSaved = client.from(FAVORITES_TABLE)
+            .select(Columns.list("id")) {
                 filter {
                     eq("user_id", userId)
                     eq("menu_id", menuId)
                 }
+                limit(1)
             }
-            .decodeList<FavoriteRowDto>()
-            .firstOrNull() ?: return@runCatching null
+            .decodeList<FavoriteIdDto>()
+            .isNotEmpty()
+        if (!isSaved) return@runCatching null
 
-        val menu = client.from(CATALOG_VIEW)
+        client.from(CATALOG_VIEW)
             .select {
-                filter {
-                    eq("id", menuId)
-                }
+                filter { eq("id", menuId) }
+                limit(1)
             }
-            .decodeList<FavoriteCatalogMenuDto>()
-            .firstOrNull() ?: return@runCatching null
-
-        row.toDomain(menu)
+            .decodeList<CatalogMenuDto>()
+            .firstOrNull()
+            ?.toDomain()
     }
 
     override suspend fun isFavorite(menuId: String): Result<Boolean> = runCatching {
         if (menuId.isBlank()) return@runCatching false
-        client.auth.awaitInitialization()
-        val userId = client.auth.currentUserOrNull()?.id ?: return@runCatching false
+        val userId = currentUserId()
         client.from(FAVORITES_TABLE)
-            .select {
+            .select(Columns.list("id")) {
                 filter {
                     eq("user_id", userId)
                     eq("menu_id", menuId)
                 }
+                limit(1)
             }
-            .decodeList<FavoriteRowDto>()
+            .decodeList<FavoriteIdDto>()
             .isNotEmpty()
     }
 
-    override suspend fun addFavorite(menu: Menu): Result<Unit> = runCatching {
-        val menuId = menu.id.takeIf { it.isNotBlank() }
-            ?: throw UserFacingException("Menu tidak ditemukan.")
-        val userId = requireUserId()
-        val alreadySaved = client.from(FAVORITES_TABLE)
-            .select {
+    override suspend fun addFavorite(menuId: String): Result<Unit> = runCatching {
+        val userId = currentUserId()
+        if (menuId.isBlank()) throw UserFacingException("Menu tidak valid.")
+        val existing = client.from(FAVORITES_TABLE)
+            .select(Columns.list("id")) {
                 filter {
                     eq("user_id", userId)
                     eq("menu_id", menuId)
                 }
+                limit(1)
             }
-            .decodeList<FavoriteRowDto>()
-            .isNotEmpty()
+            .decodeList<FavoriteIdDto>()
+        if (existing.isNotEmpty()) return@runCatching Unit
 
-        if (!alreadySaved) {
-            client.from(FAVORITES_TABLE).insert(
-                FavoriteWriteDto(
-                    userId = userId,
-                    menuId = menuId,
-                ),
-            )
-        }
+        client.from(FAVORITES_TABLE).insert(
+            FavoriteInsertDto(userId = userId, menuId = menuId),
+        )
         Unit
     }
 
     override suspend fun removeFavorite(menuId: String): Result<Unit> = runCatching {
-        if (menuId.isBlank()) throw UserFacingException("Menu favorit tidak ditemukan.")
-        val userId = requireUserId()
+        val userId = currentUserId()
+        if (menuId.isBlank()) throw UserFacingException("Menu tidak valid.")
         client.from(FAVORITES_TABLE).delete {
             filter {
                 eq("user_id", userId)
@@ -114,17 +109,11 @@ class SupabaseFavoriteRepository(
         Unit
     }
 
-    private suspend fun requireUserId(): String {
+    private suspend fun currentUserId(): String {
         client.auth.awaitInitialization()
-        return client.auth.currentUserOrNull()?.id
+        return client.auth.currentUserOrNull()?.id?.takeIf { it.isNotBlank() }
             ?: throw UserFacingException("Sesi login tidak ditemukan. Silakan login ulang.")
     }
-
-    private suspend fun catalogMenusById(): Map<String, FavoriteCatalogMenuDto> =
-        client.from(CATALOG_VIEW)
-            .select()
-            .decodeList<FavoriteCatalogMenuDto>()
-            .associateBy { it.id }
 
     private companion object {
         const val FAVORITES_TABLE = "favorites"
@@ -133,28 +122,26 @@ class SupabaseFavoriteRepository(
 }
 
 @Serializable
-internal data class FavoriteRowDto(
-    val id: String,
+private data class FavoriteInsertDto(
+    @SerialName("user_id")
+    val userId: String,
     @SerialName("menu_id")
     val menuId: String,
-    @SerialName("created_at")
-    val createdAt: String? = null,
-) {
-    fun toDomain(menu: FavoriteCatalogMenuDto) = FavoriteMenu(
-        id = id,
-        menuId = menuId,
-        menuName = menu.name,
-        standName = menu.stand,
-        price = menu.price,
-        category = menu.category,
-        description = menu.description,
-        imageUri = menu.imageUri,
-        isSubscribedStand = true,
-    )
-}
+)
 
 @Serializable
-internal data class FavoriteCatalogMenuDto(
+private data class FavoriteRowDto(
+    @SerialName("menu_id")
+    val menuId: String,
+)
+
+@Serializable
+private data class FavoriteIdDto(
+    val id: String,
+)
+
+@Serializable
+internal data class CatalogMenuDto(
     val id: String,
     val name: String,
     val stand: String,
@@ -163,12 +150,14 @@ internal data class FavoriteCatalogMenuDto(
     val description: String = "",
     @SerialName("image_uri")
     val imageUri: String? = null,
-)
-
-@Serializable
-private data class FavoriteWriteDto(
-    @SerialName("user_id")
-    val userId: String,
-    @SerialName("menu_id")
-    val menuId: String,
-)
+) {
+    fun toDomain() = Menu(
+        id = id,
+        name = name,
+        stand = stand,
+        price = price,
+        category = category,
+        description = description,
+        imageUri = imageUri,
+    )
+}

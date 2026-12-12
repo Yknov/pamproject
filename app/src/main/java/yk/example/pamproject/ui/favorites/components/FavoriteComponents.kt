@@ -12,8 +12,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.LocalDrink
-import androidx.compose.material.icons.filled.Restaurant
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -22,23 +20,24 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import yk.example.pamproject.domain.favorites.model.FavoriteMenu
+import yk.example.pamproject.domain.catalog.model.Menu
+import yk.example.pamproject.ui.catalog.components.MenuImageThumbnail
 
 /**
  * Grid card displaying a single saved favorite menu item with a quick delete action.
  */
 @Composable
 fun FavoriteGridCard(
-    item: FavoriteMenu,
+    menu: Menu,
     isRemoving: Boolean,
     onClick: () -> Unit,
     onRemove: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val isDrink = item.category.equals("Minuman", ignoreCase = true)
     Surface(
         onClick = onClick,
         modifier = modifier.fillMaxWidth(),
@@ -53,17 +52,18 @@ fun FavoriteGridCard(
                 .padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            FavoriteCategoryBanner(
-                category = item.category,
-                isDrink = isDrink,
+            MenuImageThumbnail(
+                imageUri = menu.imageUri,
+                category = menu.category,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(84.dp),
+                    .height(92.dp)
+                    .clip(RoundedCornerShape(12.dp)),
             )
 
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
-                    text = item.menuName,
+                    text = menu.name,
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 2,
@@ -72,7 +72,7 @@ fun FavoriteGridCard(
                     color = MaterialTheme.colorScheme.onSurface,
                 )
                 Text(
-                    text = item.standName,
+                    text = menu.stand,
                     style = MaterialTheme.typography.bodySmall,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -86,7 +86,7 @@ fun FavoriteGridCard(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    text = item.price,
+                    text = menu.price,
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.primary,
@@ -95,7 +95,7 @@ fun FavoriteGridCard(
                     imageVector = Icons.Filled.Favorite,
                     contentDescription = "Favorit",
                     modifier = Modifier.size(18.dp),
-                    tint = MaterialTheme.colorScheme.tertiary,
+                    tint = MaterialTheme.colorScheme.error,
                 )
             }
 
@@ -113,47 +113,6 @@ fun FavoriteGridCard(
                     color = MaterialTheme.colorScheme.error,
                 )
             }
-        }
-    }
-}
-
-@Composable
-fun FavoriteCategoryBanner(
-    category: String,
-    isDrink: Boolean,
-    modifier: Modifier = Modifier,
-) {
-    Surface(
-        modifier = modifier,
-        color = if (isDrink) {
-            MaterialTheme.colorScheme.tertiaryContainer
-        } else {
-            MaterialTheme.colorScheme.primaryContainer
-        },
-        shape = RoundedCornerShape(12.dp),
-    ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
-        ) {
-            Icon(
-                imageVector = if (isDrink) Icons.Filled.LocalDrink else Icons.Filled.Restaurant,
-                contentDescription = null,
-                tint = if (isDrink) {
-                    MaterialTheme.colorScheme.onTertiaryContainer
-                } else {
-                    MaterialTheme.colorScheme.onPrimaryContainer
-                },
-            )
-            Text(
-                text = category,
-                style = MaterialTheme.typography.labelSmall,
-                color = if (isDrink) {
-                    MaterialTheme.colorScheme.onTertiaryContainer
-                } else {
-                    MaterialTheme.colorScheme.onPrimaryContainer
-                },
-            )
         }
     }
 }

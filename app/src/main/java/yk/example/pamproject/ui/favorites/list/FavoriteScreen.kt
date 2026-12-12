@@ -32,7 +32,7 @@ import yk.example.pamproject.ui.favorites.components.FavoriteGridCard
  */
 @Composable
 fun FavoriteScreen(
-    uiState: FavoriteListUiState,
+    uiState: FavoritesListUiState,
     navItems: List<CanteenNavItem>,
     selectedDestination: AppDestination,
     onNavigate: (AppDestination) -> Unit,
@@ -41,7 +41,7 @@ fun FavoriteScreen(
     onRemoveFavorite: (String, String) -> Unit,
     onRetry: () -> Unit,
 ) {
-    val filteredFavorites = uiState.filteredFavorites
+    val filteredMenus = uiState.filteredMenus
 
     CanteenScaffold(
         title = "Menu favorit",
@@ -61,7 +61,7 @@ fun FavoriteScreen(
             item(span = { GridItemSpan(maxLineSpan) }) {
                 PageIntro(
                     title = "Favorit saya",
-                    description = "Simpan menu andalan kantin untuk pemesanan cepat kembali.",
+                    description = "Menu yang kamu simpan untuk dipesan kembali lebih cepat.",
                 )
             }
 
@@ -88,13 +88,13 @@ fun FavoriteScreen(
             }
 
             item(span = { GridItemSpan(maxLineSpan) }) {
-                SectionHeading(title = "Menu tersimpan (${filteredFavorites.size})")
+                SectionHeading(title = "Menu tersimpan (${filteredMenus.size})")
             }
 
             when {
                 uiState.isLoading -> {
                     item(span = { GridItemSpan(maxLineSpan) }) {
-                        LoadingIndicator("Memuat menu favorit...")
+                        LoadingIndicator("Memuat favorit...")
                     }
                 }
 
@@ -110,25 +110,25 @@ fun FavoriteScreen(
                     }
                 }
 
-                filteredFavorites.isEmpty() -> {
+                filteredMenus.isEmpty() -> {
                     item(span = { GridItemSpan(maxLineSpan) }) {
                         EmptyState(
-                            title = "Belum ada menu favorit",
-                            message = "Simpan menu favorit Anda dari halaman detail katalog.",
+                            title = "Belum ada favorit",
+                            message = "Tekan ikon love pada detail menu untuk menyimpannya di sini.",
                         )
                     }
                 }
 
                 else -> {
                     items(
-                        items = filteredFavorites,
-                        key = { it.menuId },
-                    ) { favorite ->
+                        items = filteredMenus,
+                        key = { it.id.ifBlank { it.name } },
+                    ) { menu ->
                         FavoriteGridCard(
-                            item = favorite,
-                            isRemoving = uiState.removingMenuId == favorite.menuId,
-                            onClick = { onOpenFavorite(favorite.menuId) },
-                            onRemove = { onRemoveFavorite(favorite.menuId, favorite.menuName) },
+                            menu = menu,
+                            isRemoving = uiState.removingMenuId == menu.id,
+                            onClick = { onOpenFavorite(menu.id) },
+                            onRemove = { onRemoveFavorite(menu.id, menu.name) },
                         )
                     }
                 }

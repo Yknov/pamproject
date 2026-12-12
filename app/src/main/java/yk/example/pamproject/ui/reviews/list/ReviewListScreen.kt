@@ -67,7 +67,7 @@ fun ReviewListScreen(
                     description = if (uiState.menuName.isBlank()) {
                         "Semua ulasan makanan dan minuman di kantin kampus."
                     } else {
-                        "${uiState.menuName} · contoh tampilan ulasan"
+                        "${uiState.menuName} · Hasil semua ulasan"
                     },
                 )
             }
@@ -180,12 +180,6 @@ fun ReviewListScreen(
                         }
                     }
                 }
-            }
-            item {
-                InfoPanel(
-                    "Bagikan pengalaman",
-                    "Ulasan membantu sivitas kampus menemukan menu terbaik di kantin.",
-                )
             }
         }
     }

@@ -1,9 +1,9 @@
 package yk.example.pamproject.ui.favorites.list
 
-import yk.example.pamproject.domain.favorites.model.FavoriteMenu
+import yk.example.pamproject.domain.catalog.model.Menu
 
-data class FavoriteListUiState(
-    val favorites: List<FavoriteMenu> = emptyList(),
+data class FavoritesListUiState(
+    val menus: List<Menu> = emptyList(),
     val selectedCategory: String = "Semua",
     val isLoading: Boolean = false,
     val removingMenuId: String? = null,
@@ -12,9 +12,9 @@ data class FavoriteListUiState(
 ) {
     val categories: List<String> = listOf("Semua", "Makanan", "Minuman")
 
-    val filteredFavorites: List<FavoriteMenu>
-        get() = favorites.filter { item ->
+    val filteredMenus: List<Menu>
+        get() = menus.filter { menu ->
             selectedCategory == "Semua" ||
-                item.category.equals(selectedCategory, ignoreCase = true)
+                menu.category.equals(selectedCategory, ignoreCase = true)
         }
 }

@@ -7,7 +7,6 @@ import android.net.Uri
 import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -42,7 +41,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import yk.example.pamproject.ui.catalog.components.rememberBitmapFromUri
+import coil.compose.AsyncImage
 import yk.example.pamproject.ui.components.CanteenScaffold
 import yk.example.pamproject.ui.components.InfoPanel
 import yk.example.pamproject.ui.components.LoadingIndicator
@@ -59,7 +58,7 @@ fun CatalogFormScreen(
     onDescriptionChange: (String) -> Unit,
     onCategoryChange: (String) -> Unit,
     onStandChange: (String) -> Unit,
-    onImageSelected: (String) -> Unit,
+    onImagePicked: (previewUri: String, fileName: String, bytes: ByteArray, contentType: String) -> Unit,
     onImageCleared: () -> Unit,
     onImageError: (String) -> Unit,
     onBack: () -> Unit,
@@ -74,7 +73,18 @@ fun CatalogFormScreen(
         when {
             size == null -> onImageError("Gagal membaca ukuran gambar. Coba pilih file lain.")
             size > MAX_IMAGE_SIZE_BYTES -> onImageError("Ukuran gambar maksimal 5 MB.")
-            else -> onImageSelected(uri.toString())
+            else -> {
+                val bytes = runCatching {
+                    context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                }.getOrNull()
+                if (bytes == null || bytes.isEmpty()) {
+                    onImageError("Gagal membaca file gambar. Coba pilih file lain.")
+                } else {
+                    val mimeType = context.contentResolver.getType(uri).orEmpty().ifBlank { "image/jpeg" }
+                    val fileName = getFileName(context, uri) ?: "menu-image.jpg"
+                    onImagePicked(uri.toString(), fileName, bytes, mimeType)
+                }
+            }
         }
     }
 
@@ -206,12 +216,12 @@ fun CatalogFormScreen(
                 fontWeight = FontWeight.SemiBold,
             )
             Text(
-                "Format gambar, maks. 5 MB.",
+                "Format gambar, maks. 5 MB. Gambar akan diunggah ke Supabase Storage.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            val selectedBitmap = rememberBitmapFromUri(uiState.imageUri)
-            if (uiState.imageUri != null) {
+            val previewUri = uiState.previewImageUri
+            if (previewUri != null) {
                 Surface(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -219,30 +229,29 @@ fun CatalogFormScreen(
                     shape = RoundedCornerShape(16.dp),
                     color = MaterialTheme.colorScheme.surfaceVariant,
                 ) {
-                    if (selectedBitmap != null) {
-                        Image(
-                            bitmap = selectedBitmap,
-                            contentDescription = "Pratinjau foto menu",
-                            modifier = Modifier.fillMaxSize(),
-                            contentScale = ContentScale.Crop,
-                        )
-                    } else {
-                        Column(
-                            modifier = Modifier.fillMaxSize(),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.Center,
-                        ) {
-                            Text("Memuat pratinjau gambar...")
-                        }
-                    }
+                    AsyncImage(
+                        model = previewUri,
+                        contentDescription = "Pratinjau foto menu",
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Crop,
+                    )
                 }
             }
+            if (uiState.isUploadingImage) {
+                LoadingIndicator("Mengunggah gambar...")
+            }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedButton(onClick = { imagePickerLauncher.launch("image/*") }) {
-                    Text(if (uiState.imageUri == null) "Pilih gambar" else "Ganti gambar")
+                OutlinedButton(
+                    onClick = { imagePickerLauncher.launch("image/*") },
+                    enabled = !uiState.isUploadingImage && !uiState.isSaving,
+                ) {
+                    Text(if (previewUri == null) "Pilih gambar" else "Ganti gambar")
                 }
-                if (uiState.imageUri != null) {
-                    OutlinedButton(onClick = onImageCleared) {
+                if (previewUri != null) {
+                    OutlinedButton(
+                        onClick = onImageCleared,
+                        enabled = !uiState.isUploadingImage && !uiState.isSaving,
+                    ) {
                         Text("Hapus")
                     }
                 }
@@ -271,4 +280,14 @@ private fun getFileSizeBytes(context: Context, uri: Uri): Long? {
         }
     }
     return null
+}
+
+private fun getFileName(context: Context, uri: Uri): String? {
+    context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+        val index = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+        if (index != -1 && cursor.moveToFirst() && !cursor.isNull(index)) {
+            return cursor.getString(index)
+        }
+    }
+    return uri.lastPathSegment?.substringAfterLast('/')
 }

@@ -10,14 +10,12 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import yk.example.pamproject.domain.favorites.repository.FavoriteRepository
+import yk.example.pamproject.domain.orders.repository.OrderRepository
 import yk.example.pamproject.ui.util.userMessage
 
-/**
- * ViewModel for the favorite menu detail screen, handling detail loading, Quick Re-order,
- * and removal from favorites.
- */
 class FavoriteDetailViewModel(
-    private val repository: FavoriteRepository,
+    private val favoriteRepository: FavoriteRepository,
+    private val orderRepository: OrderRepository,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(FavoriteDetailUiState())
@@ -28,7 +26,7 @@ class FavoriteDetailViewModel(
 
     fun load(menuId: String) {
         if (menuId.isBlank()) {
-            _uiState.update { it.copy(favorite = null, isLoading = false, errorMessage = null) }
+            _uiState.update { it.copy(menu = null, isLoading = false, errorMessage = null) }
             return
         }
         viewModelScope.launch {
@@ -39,11 +37,11 @@ class FavoriteDetailViewModel(
                     reorderMessage = null,
                 )
             }
-            repository.getFavoriteByMenuId(menuId)
+            favoriteRepository.getFavoriteMenuById(menuId)
                 .onSuccess { item ->
                     _uiState.update {
                         it.copy(
-                            favorite = item,
+                            menu = item,
                             isLoading = false,
                             errorMessage = null,
                         )
@@ -60,20 +58,63 @@ class FavoriteDetailViewModel(
         }
     }
 
-    fun quickReorder() {
-        val favorite = _uiState.value.favorite ?: return
+    fun onQuantityChange(value: Int) {
         _uiState.update {
             it.copy(
-                reorderMessage = "Pesanan cepat untuk ${favorite.menuName} dari ${favorite.standName} (${favorite.price}) disiapkan. Estimasi siap dalam 10 menit.",
+                quantity = value.coerceIn(1, 99),
+                reorderMessage = null,
             )
         }
     }
 
+    fun onNotesChange(value: String) {
+        _uiState.update {
+            it.copy(
+                notes = value,
+                reorderMessage = null,
+            )
+        }
+    }
+
+    fun quickReorder() {
+        val state = _uiState.value
+        val menu = state.menu ?: return
+        if (state.isOrdering || menu.id.isBlank()) return
+        val orderedQty = state.quantity
+        viewModelScope.launch {
+            _uiState.update { it.copy(isOrdering = true, reorderMessage = null, errorMessage = null) }
+            orderRepository.placeOrder(
+                menuId = menu.id,
+                quantity = orderedQty,
+                notes = state.notes,
+            )
+                .onSuccess {
+                    _uiState.update {
+                        it.copy(
+                            isOrdering = false,
+                            quantity = 1,
+                            notes = "",
+                            reorderMessage = "Pesanan cepat ${orderedQty}× ${menu.name} berhasil dibuat.",
+                        )
+                    }
+                }
+                .onFailure { error ->
+                    _uiState.update {
+                        it.copy(
+                            isOrdering = false,
+                            errorMessage = userMessage(error, "Gagal membuat pesanan cepat."),
+                        )
+                    }
+                }
+        }
+    }
+
     fun removeFavorite() {
-        val favorite = _uiState.value.favorite ?: return
+        val menu = _uiState.value.menu ?: return
+        if (_uiState.value.isRemoving || menu.id.isBlank()) return
         viewModelScope.launch {
             _uiState.update { it.copy(isRemoving = true, errorMessage = null) }
-            repository.removeFavorite(favorite.menuId)
+            favoriteRepository.removeFavorite(menu.id)
                 .onSuccess {
                     _uiState.update { it.copy(isRemoving = false) }
                     _effect.send(FavoriteDetailEffect.Removed)

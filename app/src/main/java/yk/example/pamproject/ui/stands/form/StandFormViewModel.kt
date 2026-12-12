@@ -40,13 +40,23 @@ class StandFormViewModel(
             standRepository.getStands()
                 .onSuccess { stands ->
                     val stand = stands.firstOrNull { it.id == standId }
+                    if (stand == null) {
+                        _uiState.update {
+                            it.copy(
+                                isLoading = false,
+                                isEditing = true,
+                                errorMessage = "Data stand yang akan diedit tidak ditemukan.",
+                            )
+                        }
+                        return@onSuccess
+                    }
                     _uiState.update {
                         it.copy(
                             isLoading = false,
                             isEditing = true,
-                            standId = stand?.id.orEmpty(),
-                            name = stand?.name.orEmpty(),
-                            description = stand?.description.orEmpty(),
+                            standId = stand.id,
+                            name = stand.name,
+                            description = stand.description,
                         )
                     }
                 }

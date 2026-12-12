@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import yk.example.pamproject.domain.catalog.repository.CatalogRepository
 import yk.example.pamproject.domain.favorites.repository.FavoriteRepository
+import yk.example.pamproject.domain.orders.repository.OrderRepository
 import yk.example.pamproject.domain.reviews.repository.ReviewRepository
 import yk.example.pamproject.ui.util.userMessage
 
@@ -18,6 +19,7 @@ class CatalogDetailViewModel(
     private val catalogRepository: CatalogRepository,
     private val reviewRepository: ReviewRepository,
     private val favoriteRepository: FavoriteRepository,
+    private val orderRepository: OrderRepository,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(CatalogDetailUiState())
@@ -28,26 +30,37 @@ class CatalogDetailViewModel(
 
     private var loadedMenuName: String? = null
 
-    fun load(menuName: String, forceRefresh: Boolean = false) {
-        if (menuName.isBlank() || (!forceRefresh && loadedMenuName == menuName)) return
+    fun load(menuName: String) {
+        if (menuName.isBlank()) return
         loadedMenuName = menuName
+        fetch(menuName)
+    }
+
+    fun refresh() {
+        loadedMenuName?.let { fetch(it) }
+    }
+
+    private fun fetch(menuName: String) {
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, errorMessage = null) }
             val menuResult = catalogRepository.getMenuByName(menuName)
             val menu = menuResult.getOrNull()
-            val reviewsResult = reviewRepository.getReviews(menu?.id ?: menuName)
-            val isFavorite = if (menu != null) {
-                favoriteRepository.isFavorite(menu.id).getOrDefault(false)
+            val reviewsResult = reviewRepository.getReviews(menu?.id.orEmpty())
+            val favoriteResult = if (menu != null && menu.id.isNotBlank()) {
+                favoriteRepository.isFavorite(menu.id)
             } else {
-                false
+                Result.success(false)
             }
             _uiState.update { state ->
                 state.copy(
                     isLoading = false,
                     menu = menu,
                     reviews = reviewsResult.getOrDefault(emptyList()),
-                    isFavorite = isFavorite,
-                    errorMessage = userMessage(listOf(menuResult.exceptionOrNull(), reviewsResult.exceptionOrNull()), "Gagal memuat data."),
+                    isFavorite = favoriteResult.getOrDefault(false),
+                    errorMessage = userMessage(
+                        listOf(menuResult.exceptionOrNull(), reviewsResult.exceptionOrNull(), favoriteResult.exceptionOrNull()),
+                        "Gagal memuat data.",
+                    ),
                 )
             }
         }
@@ -55,32 +68,69 @@ class CatalogDetailViewModel(
 
     fun toggleFavorite() {
         val menu = _uiState.value.menu ?: return
-        val currentlyFavorite = _uiState.value.isFavorite
+        val menuId = menu.id
+        if (menuId.isBlank() || _uiState.value.isFavoriteBusy) return
+        val targetValue = !_uiState.value.isFavorite
         viewModelScope.launch {
-            _uiState.update { it.copy(isTogglingFavorite = true, errorMessage = null) }
-            val result = if (currentlyFavorite) {
-                favoriteRepository.removeFavorite(menu.id)
+            _uiState.update { it.copy(isFavoriteBusy = true, errorMessage = null) }
+            val result = if (targetValue) {
+                favoriteRepository.addFavorite(menuId)
             } else {
-                favoriteRepository.addFavorite(menu)
+                favoriteRepository.removeFavorite(menuId)
             }
-            result
-                .onSuccess {
-                    _uiState.update {
-                        it.copy(
-                            isFavorite = !currentlyFavorite,
-                            isTogglingFavorite = false,
-                        )
-                    }
+            result.onSuccess {
+                _uiState.update { it.copy(isFavoriteBusy = false, isFavorite = targetValue) }
+            }.onFailure { error ->
+                _uiState.update {
+                    it.copy(
+                        isFavoriteBusy = false,
+                        errorMessage = userMessage(error, "Gagal memperbarui favorit."),
+                    )
                 }
-                .onFailure { error ->
-                    _uiState.update {
-                        it.copy(
-                            isTogglingFavorite = false,
-                            errorMessage = userMessage(error, "Gagal memperbarui menu favorit."),
-                        )
-                    }
-                }
+            }
         }
+    }
+
+    fun onOrderQuantityChange(value: Int) {
+        _uiState.update { it.copy(orderQuantity = value.coerceIn(1, 99), orderMessage = null) }
+    }
+
+    fun onOrderNotesChange(value: String) {
+        _uiState.update { it.copy(orderNotes = value, orderMessage = null) }
+    }
+
+    fun placeOrder() {
+        val menu = _uiState.value.menu ?: return
+        val state = _uiState.value
+        if (state.isPlacingOrder) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isPlacingOrder = true, orderMessage = null, errorMessage = null) }
+            orderRepository.placeOrder(
+                menuId = menu.id,
+                quantity = state.orderQuantity,
+                notes = state.orderNotes,
+            ).onSuccess {
+                _uiState.update {
+                    it.copy(
+                        isPlacingOrder = false,
+                        orderQuantity = 1,
+                        orderNotes = "",
+                        orderMessage = "Pesanan berhasil dibuat.",
+                    )
+                }
+            }.onFailure { error ->
+                _uiState.update {
+                    it.copy(
+                        isPlacingOrder = false,
+                        errorMessage = userMessage(error, "Gagal membuat pesanan."),
+                    )
+                }
+            }
+        }
+    }
+
+    fun consumeOrderMessage() {
+        _uiState.update { it.copy(orderMessage = null) }
     }
 
     fun deleteMenu() {

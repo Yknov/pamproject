@@ -11,7 +11,7 @@ import yk.example.pamproject.ui.catalog.detail.CatalogDetailViewModel
 import yk.example.pamproject.ui.catalog.form.CatalogFormViewModel
 import yk.example.pamproject.ui.catalog.list.CatalogListViewModel
 import yk.example.pamproject.ui.favorites.detail.FavoriteDetailViewModel
-import yk.example.pamproject.ui.favorites.list.FavoriteListViewModel
+import yk.example.pamproject.ui.favorites.list.FavoritesListViewModel
 import yk.example.pamproject.ui.home.admin.AdminHomeViewModel
 import yk.example.pamproject.ui.home.user.UserHomeViewModel
 import yk.example.pamproject.ui.profile.EditProfileViewModel
@@ -40,18 +40,23 @@ class CanteenViewModelFactory(
         AdminHomeViewModel::class.java -> AdminHomeViewModel(
             container.catalogRepository,
             container.reviewRepository,
+            container.orderRepository,
         )
         CatalogListViewModel::class.java -> CatalogListViewModel(container.catalogRepository)
         CatalogDetailViewModel::class.java -> CatalogDetailViewModel(
             container.catalogRepository,
             container.reviewRepository,
             container.favoriteRepository,
+            container.orderRepository,
         )
-        FavoriteListViewModel::class.java -> FavoriteListViewModel(container.favoriteRepository)
-        FavoriteDetailViewModel::class.java -> FavoriteDetailViewModel(container.favoriteRepository)
         CatalogFormViewModel::class.java -> CatalogFormViewModel(
             container.catalogRepository,
             container.standRepository,
+        )
+        FavoritesListViewModel::class.java -> FavoritesListViewModel(container.favoriteRepository)
+        FavoriteDetailViewModel::class.java -> FavoriteDetailViewModel(
+            container.favoriteRepository,
+            container.orderRepository,
         )
         StandListViewModel::class.java -> StandListViewModel(container.standRepository)
         StandDetailViewModel::class.java -> StandDetailViewModel(container.standRepository)

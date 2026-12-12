@@ -11,6 +11,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import yk.example.pamproject.FakeCatalogRepository
+import yk.example.pamproject.FakeOrderRepository
 import yk.example.pamproject.FakeReviewRepository
 import yk.example.pamproject.MainDispatcherRule
 
@@ -31,6 +32,7 @@ class AdminHomeViewModelTest {
         viewModel = AdminHomeViewModel(
             catalogRepository = FakeCatalogRepository(getMenusResult = Result.success(emptyList())),
             reviewRepository = FakeReviewRepository(getReviewsResult = Result.success(emptyList())),
+            orderRepository = FakeOrderRepository(),
         )
 
         viewModel.load()
@@ -48,6 +50,7 @@ class AdminHomeViewModelTest {
             reviewRepository = FakeReviewRepository(
                 getReviewsResult = Result.failure(RuntimeException("network timeout")),
             ),
+            orderRepository = FakeOrderRepository(),
         )
 
         viewModel.load()

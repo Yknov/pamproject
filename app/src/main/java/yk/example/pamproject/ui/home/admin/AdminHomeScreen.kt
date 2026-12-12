@@ -9,14 +9,20 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import java.text.NumberFormat
+import java.util.Locale
+import yk.example.pamproject.domain.orders.model.OrderSummary
 import yk.example.pamproject.navigation.AppDestination
 import yk.example.pamproject.ui.components.ActionRow
 import yk.example.pamproject.ui.components.CanteenNavItem
@@ -33,6 +39,7 @@ fun AdminHomeScreen(
     uiState: AdminHomeUiState,
     navItems: List<CanteenNavItem>,
     onNavigate: (AppDestination) -> Unit,
+    onUpdateOrderStatus: (orderId: String, status: String) -> Unit = { _, _ -> },
 ) {
     CanteenScaffold(
         title = "Dashboard",
@@ -70,6 +77,14 @@ fun AdminHomeScreen(
                         modifier = Modifier.weight(1f),
                     )
                 }
+            }
+
+            item {
+                AdminSummaryCard(
+                    value = "${uiState.orderCount} Pesanan",
+                    label = "Pesanan yang masuk",
+                    modifier = Modifier.fillMaxWidth(),
+                )
             }
 
             when {
@@ -124,10 +139,24 @@ fun AdminHomeScreen(
             }
 
             item {
-                InfoPanel(
-                    title = "Mode pratinjau",
-                    message = "Angka operasional akan terhubung secara dinamis setelah integrasi data selesai.",
-                )
+                SectionHeading("Pesanan masuk")
+            }
+
+            if (!uiState.isLoading && uiState.errorMessage == null && uiState.orders.isEmpty()) {
+                item {
+                    EmptyState(
+                        title = "Belum ada pesanan",
+                        message = "Pesanan dari pengguna akan muncul di sini.",
+                    )
+                }
+            } else {
+                items(uiState.orders, key = { it.id }) { order ->
+                    OrderCard(
+                        order = order,
+                        isUpdating = uiState.updatingOrderId == order.id,
+                        onUpdateStatus = { status -> onUpdateOrderStatus(order.id, status) },
+                    )
+                }
             }
         }
     }
@@ -163,4 +192,107 @@ private fun AdminSummaryCard(
             )
         }
     }
+}
+
+@Composable
+private fun OrderCard(
+    order: OrderSummary,
+    isUpdating: Boolean,
+    onUpdateStatus: (String) -> Unit,
+) {
+    val normalizedStatus = order.status.trim().lowercase()
+    val canUpdateStatus = normalizedStatus !in setOf("completed", "cancelled")
+
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        color = MaterialTheme.colorScheme.surface,
+        shape = RoundedCornerShape(16.dp),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        shadowElevation = 1.dp,
+    ) {
+        Column(
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Text(
+                    text = order.standName,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                )
+                Text(
+                    text = orderStatusLabel(normalizedStatus),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                    fontWeight = FontWeight.SemiBold,
+                )
+            }
+            Text(
+                text = order.itemSummary,
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            Text(
+                text = "Total: ${formatRupiah(order.totalAmount)}",
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.SemiBold,
+            )
+            val meta = listOf(order.paymentMethod, order.createdAt)
+                .filter { it.isNotBlank() }
+                .joinToString(" · ")
+            if (meta.isNotBlank()) {
+                Text(
+                    text = meta,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            if (order.notes.isNotBlank()) {
+                Text(
+                    text = "Catatan: ${order.notes}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+
+            if (canUpdateStatus) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    OutlinedButton(
+                        onClick = { onUpdateStatus("cancelled") },
+                        enabled = !isUpdating,
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Text(if (isUpdating) "Memproses..." else "Batalkan")
+                    }
+                    Button(
+                        onClick = { onUpdateStatus("completed") },
+                        enabled = !isUpdating,
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Text(if (isUpdating) "Memproses..." else "Sukses")
+                    }
+                }
+            }
+        }
+    }
+}
+
+private fun orderStatusLabel(status: String): String = when (status) {
+    "pending" -> "Pending"
+    "confirmed" -> "Dikonfirmasi"
+    "preparing" -> "Disiapkan"
+    "ready" -> "Siap"
+    "completed" -> "Sukses"
+    "cancelled" -> "Dibatalkan"
+    else -> status.replaceFirstChar { if (it.isLowerCase()) it.titlecase(Locale.forLanguageTag("id-ID")) else it.toString() }
+}
+
+private fun formatRupiah(amount: Int): String {
+    val formatter = NumberFormat.getNumberInstance(Locale.forLanguageTag("id-ID"))
+    return "Rp${formatter.format(amount)}"
 }

@@ -3,9 +3,9 @@ package yk.example.pamproject.data.stands
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.postgrest.from
 import kotlinx.serialization.Serializable
+import yk.example.pamproject.domain.common.UserFacingException
 import yk.example.pamproject.domain.stands.model.Stand
 import yk.example.pamproject.domain.stands.repository.StandRepository
-import yk.example.pamproject.domain.common.UserFacingException
 
 class SupabaseStandRepository(
     private val client: SupabaseClient,
@@ -21,10 +21,13 @@ class SupabaseStandRepository(
     }
 
     override suspend fun getByName(name: String): Result<Stand?> = runCatching {
+        val trimmed = name.trim()
+        if (trimmed.isBlank()) return@runCatching null
+
         client.from(STANDS_TABLE)
             .select {
                 filter {
-                    eq("name", name.trim())
+                    ilike("name", trimmed)
                 }
             }
             .decodeList<StandDto>()
@@ -40,21 +43,38 @@ class SupabaseStandRepository(
                 .decodeList<StandDto>()
                 .firstOrNull()
                 ?.toDomain()
-            ?: error("Gagal membuat stand \"$trimmed\".")
+            ?: throw UserFacingException("Gagal membuat stand \"$trimmed\".")
     }
 
     override suspend fun saveStand(stand: Stand): Result<Unit> = runCatching {
-        val name = stand.name.trim().ifBlank { throw UserFacingException("Nama stand wajib diisi.") }
-        val body = StandWriteDto(name = name, description = stand.description.trim())
+        val name = stand.name.trim().ifBlank {
+            throw UserFacingException("Nama stand wajib diisi.")
+        }
         val id = stand.id.takeIf { it.isNotBlank() }
-        if (id == null) {
-            client.from(STANDS_TABLE).insert(body)
-        } else {
-            client.from(STANDS_TABLE).update(body) {
-                filter {
-                    eq("id", id)
+
+        // Validasi duplikat nama stand (case-insensitive) sebelum menulis ke database
+        val existing = getByName(name).getOrNull()
+        if (existing != null && existing.id != id) {
+            throw UserFacingException("Nama stand \"$name\" sudah digunakan.")
+        }
+
+        val body = StandWriteDto(name = name, description = stand.description.trim())
+        try {
+            if (id == null) {
+                client.from(STANDS_TABLE).insert(body)
+            } else {
+                client.from(STANDS_TABLE).update(body) {
+                    filter {
+                        eq("id", id)
+                    }
                 }
             }
+        } catch (e: Exception) {
+            val rawMessage = e.message.orEmpty()
+            if (rawMessage.contains("23505") || rawMessage.contains("duplicate key", ignoreCase = true)) {
+                throw UserFacingException("Nama stand \"$name\" sudah digunakan.")
+            }
+            throw e
         }
         Unit
     }

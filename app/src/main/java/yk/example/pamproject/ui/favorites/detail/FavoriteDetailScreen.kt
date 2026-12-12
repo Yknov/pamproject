@@ -12,14 +12,23 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Remove
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import yk.example.pamproject.ui.catalog.components.MenuImage
+import yk.example.pamproject.ui.components.ActionRow
 import yk.example.pamproject.ui.components.CanteenScaffold
 import yk.example.pamproject.ui.components.EmptyState
 import yk.example.pamproject.ui.components.InfoPanel
@@ -27,23 +36,26 @@ import yk.example.pamproject.ui.components.LoadingIndicator
 import yk.example.pamproject.ui.components.PageIntro
 import yk.example.pamproject.ui.components.PrimaryAction
 import yk.example.pamproject.ui.components.StatusLabel
-import yk.example.pamproject.ui.favorites.components.FavoriteCategoryBanner
 
 /**
- * Detail screen for a favorite menu featuring a Quick Re-order action and favorite removal action.
+ * Detail screen for a favorite menu featuring Quick Re-order via [OrderRepository] and removal
+ * from favorites.
  */
 @Composable
 fun FavoriteDetailScreen(
     uiState: FavoriteDetailUiState,
     onBack: () -> Unit,
+    onQuantityChange: (Int) -> Unit,
+    onNotesChange: (String) -> Unit,
     onQuickReorder: () -> Unit,
     onRemoveFavorite: () -> Unit,
+    onOpenCatalogDetail: (String) -> Unit,
     onRetry: () -> Unit,
 ) {
-    val favorite = uiState.favorite
+    val menu = uiState.menu
 
     CanteenScaffold(title = "Detail favorit", onBack = onBack) { padding ->
-        if (favorite == null) {
+        if (menu == null) {
             Column(
                 modifier = Modifier
                     .fillMaxSize()
@@ -83,17 +95,19 @@ fun FavoriteDetailScreen(
                 .padding(horizontal = 20.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            FavoriteCategoryBanner(
-                category = favorite.category,
-                isDrink = favorite.category.equals("Minuman", ignoreCase = true),
+            MenuImage(
+                imageUri = menu.imageUri,
+                category = menu.category,
+                showLabel = false,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(156.dp),
+                    .height(190.dp)
+                    .clip(RoundedCornerShape(18.dp)),
             )
 
             PageIntro(
-                title = favorite.menuName.replaceFirstChar { it.uppercase() },
-                description = "${favorite.standName} · ${favorite.category}",
+                title = menu.name.replaceFirstChar { it.uppercase() },
+                description = "${menu.stand} · ${menu.category}",
             )
 
             Row(
@@ -102,41 +116,90 @@ fun FavoriteDetailScreen(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    text = favorite.price,
+                    text = menu.price,
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.primary,
                 )
-                StatusLabel(favorite.category)
+                StatusLabel(menu.category)
             }
 
             Text(
-                text = favorite.description.ifBlank {
-                    "Menu favorit dari ${favorite.standName}. Gunakan Quick Re-order untuk memesan kembali."
+                text = menu.description.ifBlank {
+                    "Menu favorit dari ${menu.stand}. Gunakan Quick Re-order untuk memesan kembali."
                 },
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurface,
+            )
+
+            ActionRow(
+                title = "Lihat detail & ulasan menu",
+                subtitle = "Buka halaman katalog untuk ${menu.name}",
+                onClick = { onOpenCatalogDetail(menu.name) },
+            )
+
+            Text(
+                text = "Quick Re-order",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+            )
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text("Jumlah", style = MaterialTheme.typography.bodyMedium)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(
+                        onClick = { onQuantityChange(uiState.quantity - 1) },
+                        enabled = uiState.quantity > 1 && !uiState.isOrdering,
+                    ) {
+                        Icon(Icons.Filled.Remove, contentDescription = "Kurangi jumlah")
+                    }
+                    Text(
+                        text = uiState.quantity.toString(),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    IconButton(
+                        onClick = { onQuantityChange(uiState.quantity + 1) },
+                        enabled = uiState.quantity < 99 && !uiState.isOrdering,
+                    ) {
+                        Icon(Icons.Filled.Add, contentDescription = "Tambah jumlah")
+                    }
+                }
+            }
+
+            OutlinedTextField(
+                value = uiState.notes,
+                onValueChange = onNotesChange,
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text("Catatan (opsional)") },
+                minLines = 2,
+                enabled = !uiState.isOrdering,
             )
 
             if (uiState.errorMessage != null) {
                 InfoPanel("Terjadi kendala", uiState.errorMessage)
             }
 
-            PrimaryAction(
-                label = "Quick Re-order",
-                onClick = onQuickReorder,
-            )
-
             if (uiState.reorderMessage != null) {
                 InfoPanel(
-                    title = "Quick Re-order siap",
+                    title = "Quick Re-order berhasil",
                     message = uiState.reorderMessage,
                 )
             }
 
+            PrimaryAction(
+                label = if (uiState.isOrdering) "Memproses pesanan..." else "Quick Re-order",
+                onClick = onQuickReorder,
+                enabled = !uiState.isOrdering && menu.id.isNotBlank(),
+            )
+
             OutlinedButton(
                 onClick = onRemoveFavorite,
-                enabled = !uiState.isRemoving,
+                enabled = !uiState.isRemoving && !uiState.isOrdering,
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(50.dp),

@@ -53,8 +53,8 @@ import yk.example.pamproject.ui.components.InfoPanel
 import yk.example.pamproject.ui.favorites.detail.FavoriteDetailEffect
 import yk.example.pamproject.ui.favorites.detail.FavoriteDetailScreen
 import yk.example.pamproject.ui.favorites.detail.FavoriteDetailViewModel
-import yk.example.pamproject.ui.favorites.list.FavoriteListViewModel
 import yk.example.pamproject.ui.favorites.list.FavoriteScreen
+import yk.example.pamproject.ui.favorites.list.FavoritesListViewModel
 import yk.example.pamproject.ui.home.admin.AdminHomeScreen
 import yk.example.pamproject.ui.home.admin.AdminHomeViewModel
 import yk.example.pamproject.ui.home.user.UserHomeScreen
@@ -252,6 +252,7 @@ fun AppNavHost(
                     uiState = uiState,
                     navItems = adminNav,
                     onNavigate = navigate,
+                    onUpdateOrderStatus = viewModel::updateOrderStatus,
                 )
             }
             composable(AppDestination.Profile.name) {
@@ -396,12 +397,19 @@ fun AppNavHost(
                     },
                 )
             }
-            composable(AppDestination.Catalog.name) {
+            composable(AppDestination.Catalog.name) { entry ->
                 val viewModel: CatalogListViewModel = viewModel(factory = factory)
                 val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+                val refresh by entry.savedStateHandle.getStateFlow("refresh", false).collectAsStateWithLifecycle()
 
                 LaunchedEffect(Unit) {
                     viewModel.load()
+                }
+                LaunchedEffect(refresh) {
+                    if (refresh) {
+                        viewModel.load()
+                        entry.savedStateHandle["refresh"] = false
+                    }
                 }
 
                 CatalogListScreen(
@@ -427,9 +435,16 @@ fun AppNavHost(
                 val dish = entry.arguments?.getString("dish").orEmpty()
                 val viewModel: CatalogDetailViewModel = viewModel(factory = factory)
                 val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+                val refresh by entry.savedStateHandle.getStateFlow("refresh", false).collectAsStateWithLifecycle()
 
                 LaunchedEffect(dish) {
                     viewModel.load(dish)
+                }
+                LaunchedEffect(refresh) {
+                    if (refresh) {
+                        viewModel.refresh()
+                        entry.savedStateHandle["refresh"] = false
+                    }
                 }
 
                 LaunchedEffect(viewModel) {
@@ -457,13 +472,16 @@ fun AppNavHost(
                             "${AppDestination.Reviews.name}?menuId=${Uri.encode(menuId)}&menuName=${Uri.encode(menuName)}",
                         )
                     },
-                    onToggleFavorite = viewModel::toggleFavorite,
                     onEdit = {
                         navController.navigate(
                             "${AppDestination.CatalogForm.name}?dish=${Uri.encode(dish)}&edit=true",
                         )
                     },
                     onDelete = viewModel::deleteMenu,
+                    onToggleFavorite = viewModel::toggleFavorite,
+                    onOrderQuantityChange = viewModel::onOrderQuantityChange,
+                    onOrderNotesChange = viewModel::onOrderNotesChange,
+                    onPlaceOrder = viewModel::placeOrder,
                 )
             }
             composable(
@@ -491,6 +509,7 @@ fun AppNavHost(
                     viewModel.effect.collect { effect ->
                         when (effect) {
                             CatalogFormEffect.Saved -> {
+                                navController.previousBackStackEntry?.savedStateHandle?.set("refresh", true)
                                 if (!navController.popBackStack()) {
                                     navController.navigate(fallbackRoute)
                                 }
@@ -506,7 +525,7 @@ fun AppNavHost(
                     onDescriptionChange = viewModel::onDescriptionChange,
                     onCategoryChange = viewModel::onCategoryChange,
                     onStandChange = viewModel::onStandChange,
-                    onImageSelected = viewModel::onImageSelected,
+                    onImagePicked = viewModel::onImagePicked,
                     onImageCleared = viewModel::onImageCleared,
                     onImageError = viewModel::onImageError,
                     onBack = {
@@ -515,6 +534,72 @@ fun AppNavHost(
                         }
                     },
                     onSave = viewModel::onSaveClick,
+                )
+            }
+            composable(AppDestination.Favorites.name) {
+                val viewModel: FavoritesListViewModel = viewModel(factory = factory)
+                val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+                LaunchedEffect(Unit) {
+                    viewModel.load()
+                }
+
+                FavoriteScreen(
+                    uiState = uiState,
+                    navItems = userNav,
+                    selectedDestination = AppDestination.Favorites,
+                    onNavigate = navigate,
+                    onSelectCategory = viewModel::selectCategory,
+                    onOpenFavorite = { menuId ->
+                        viewModel.clearStatusMessage()
+                        navController.navigate(detailRoute(AppDestination.FavoriteDetail, menuId))
+                    },
+                    onRemoveFavorite = viewModel::removeFavorite,
+                    onRetry = viewModel::load,
+                )
+            }
+            composable(
+                route = "${AppDestination.FavoriteDetail.name}/{menuId}",
+                arguments = listOf(navArgument("menuId") { type = NavType.StringType }),
+            ) { entry ->
+                val menuId = entry.arguments?.getString("menuId").orEmpty()
+                val viewModel: FavoriteDetailViewModel = viewModel(factory = factory)
+                val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+                LaunchedEffect(menuId) {
+                    viewModel.load(menuId)
+                }
+                LaunchedEffect(viewModel) {
+                    viewModel.effect.collect { effect ->
+                        when (effect) {
+                            FavoriteDetailEffect.Removed -> {
+                                if (!navController.popBackStack()) {
+                                    navController.navigate(AppDestination.Favorites.name) {
+                                        launchSingleTop = true
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                FavoriteDetailScreen(
+                    uiState = uiState,
+                    onBack = {
+                        if (!navController.popBackStack()) {
+                            navController.navigate(AppDestination.Favorites.name) {
+                                launchSingleTop = true
+                            }
+                        }
+                    },
+                    onQuantityChange = viewModel::onQuantityChange,
+                    onNotesChange = viewModel::onNotesChange,
+                    onQuickReorder = viewModel::quickReorder,
+                    onRemoveFavorite = viewModel::removeFavorite,
+                    onOpenCatalogDetail = { menuName ->
+                        navController.navigate(detailRoute(AppDestination.CatalogDetail, menuName))
+                    },
+                    onRetry = { viewModel.load(menuId) },
                 )
             }
             composable(AppDestination.StandList.name) {
@@ -625,9 +710,16 @@ fun AppNavHost(
                 val menuName = entry.arguments?.getString("menuName").orEmpty()
                 val viewModel: ReviewListViewModel = viewModel(factory = factory)
                 val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+                val refresh by entry.savedStateHandle.getStateFlow("refresh", false).collectAsStateWithLifecycle()
 
                 LaunchedEffect(menuId, menuName) {
                     viewModel.load(menuId, menuName)
+                }
+                LaunchedEffect(refresh) {
+                    if (refresh) {
+                        viewModel.refresh()
+                        entry.savedStateHandle["refresh"] = false
+                    }
                 }
 
                 ReviewListScreen(
@@ -701,6 +793,7 @@ fun AppNavHost(
                     viewModel.effect.collect { effect ->
                         when (effect) {
                             ReviewFormEffect.Submitted -> {
+                                navController.previousBackStackEntry?.savedStateHandle?.set("refresh", true)
                                 if (!navController.popBackStack()) {
                                     navController.navigate(reviewsRoute(menuId))
                                 }
@@ -720,67 +813,6 @@ fun AppNavHost(
                         }
                     },
                     onSave = viewModel::onSubmitClick,
-                )
-            }
-            composable(AppDestination.Favorites.name) {
-                val viewModel: FavoriteListViewModel = viewModel(factory = factory)
-                val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-
-                LaunchedEffect(Unit) {
-                    viewModel.load()
-                }
-
-                FavoriteScreen(
-                    uiState = uiState,
-                    navItems = navItems,
-                    selectedDestination = AppDestination.Favorites,
-                    onNavigate = navigate,
-                    onSelectCategory = viewModel::selectCategory,
-                    onOpenFavorite = { menuId ->
-                        viewModel.clearStatusMessage()
-                        navController.navigate(detailRoute(AppDestination.FavoriteDetail, menuId))
-                    },
-                    onRemoveFavorite = viewModel::removeFavorite,
-                    onRetry = viewModel::load,
-                )
-            }
-            composable(
-                route = "${AppDestination.FavoriteDetail.name}/{menuId}",
-                arguments = listOf(navArgument("menuId") { type = NavType.StringType }),
-            ) { entry ->
-                val menuId = entry.arguments?.getString("menuId").orEmpty()
-                val viewModel: FavoriteDetailViewModel = viewModel(factory = factory)
-                val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-
-                LaunchedEffect(menuId) {
-                    viewModel.load(menuId)
-                }
-                LaunchedEffect(viewModel) {
-                    viewModel.effect.collect { effect ->
-                        when (effect) {
-                            FavoriteDetailEffect.Removed -> {
-                                if (!navController.popBackStack()) {
-                                    navController.navigate(AppDestination.Favorites.name) {
-                                        launchSingleTop = true
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-
-                FavoriteDetailScreen(
-                    uiState = uiState,
-                    onBack = {
-                        if (!navController.popBackStack()) {
-                            navController.navigate(AppDestination.Favorites.name) {
-                                launchSingleTop = true
-                            }
-                        }
-                    },
-                    onQuickReorder = viewModel::quickReorder,
-                    onRemoveFavorite = viewModel::removeFavorite,
-                    onRetry = { viewModel.load(menuId) },
                 )
             }
         }

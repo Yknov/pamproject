@@ -10,34 +10,27 @@ import kotlinx.coroutines.launch
 import yk.example.pamproject.domain.favorites.repository.FavoriteRepository
 import yk.example.pamproject.ui.util.userMessage
 
-/**
- * ViewModel managing favorite menu list state, category filtering, and item removal.
- */
-class FavoriteListViewModel(
-    private val repository: FavoriteRepository,
+class FavoritesListViewModel(
+    private val favoriteRepository: FavoriteRepository,
 ) : ViewModel() {
 
-    private val _uiState = MutableStateFlow(FavoriteListUiState())
-    val uiState: StateFlow<FavoriteListUiState> = _uiState.asStateFlow()
+    private val _uiState = MutableStateFlow(FavoritesListUiState())
+    val uiState: StateFlow<FavoritesListUiState> = _uiState.asStateFlow()
 
     fun load() {
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, errorMessage = null) }
-            repository.getFavorites()
-                .onSuccess { items ->
+            favoriteRepository.getFavoriteMenus()
+                .onSuccess { menus ->
                     _uiState.update {
-                        it.copy(
-                            favorites = items,
-                            isLoading = false,
-                            errorMessage = null,
-                        )
+                        it.copy(isLoading = false, menus = menus, errorMessage = null)
                     }
                 }
                 .onFailure { error ->
                     _uiState.update {
                         it.copy(
                             isLoading = false,
-                            errorMessage = userMessage(error, "Gagal memuat daftar menu favorit."),
+                            errorMessage = userMessage(error, "Gagal memuat menu favorit."),
                         )
                     }
                 }
@@ -58,11 +51,11 @@ class FavoriteListViewModel(
                     errorMessage = null,
                 )
             }
-            repository.removeFavorite(menuId)
+            favoriteRepository.removeFavorite(menuId)
                 .onSuccess {
                     _uiState.update { state ->
                         state.copy(
-                            favorites = state.favorites.filterNot { it.menuId == menuId },
+                            menus = state.menus.filterNot { it.id == menuId },
                             removingMenuId = null,
                             statusMessage = "$menuName dihapus dari daftar favorit.",
                         )

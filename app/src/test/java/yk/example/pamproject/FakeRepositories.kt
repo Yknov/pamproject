@@ -7,8 +7,9 @@ import yk.example.pamproject.domain.canteen_pay.model.BalanceTransaction
 import yk.example.pamproject.domain.canteen_pay.repository.BalanceRepository
 import yk.example.pamproject.domain.catalog.model.Menu
 import yk.example.pamproject.domain.catalog.repository.CatalogRepository
-import yk.example.pamproject.domain.favorites.model.FavoriteMenu
 import yk.example.pamproject.domain.favorites.repository.FavoriteRepository
+import yk.example.pamproject.domain.orders.model.OrderSummary
+import yk.example.pamproject.domain.orders.repository.OrderRepository
 import yk.example.pamproject.domain.reviews.model.Review
 import yk.example.pamproject.domain.reviews.repository.ReviewRepository
 import yk.example.pamproject.domain.stands.model.Stand
@@ -85,6 +86,14 @@ class FakeCatalogRepository(
     }
 
     override suspend fun deleteMenu(id: String): Result<Unit> = Result.success(Unit)
+
+    override suspend fun uploadMenuImage(
+        fileName: String,
+        bytes: ByteArray,
+        contentType: String,
+    ): Result<String> = Result.success("https://example.com/$fileName")
+
+    override suspend fun deleteMenuImage(imageUrl: String): Result<Unit> = Result.success(Unit)
 }
 
 class FakeReviewRepository(
@@ -174,39 +183,36 @@ class FakeStandRepository(
 }
 
 class FakeFavoriteRepository(
-    favorites: List<FavoriteMenu> = emptyList(),
-    var getFavoritesResult: Result<List<FavoriteMenu>>? = null,
-    var getFavoriteByMenuIdResult: Result<FavoriteMenu?>? = null,
+    favorites: List<Menu> = emptyList(),
+    var getFavoriteMenusResult: Result<List<Menu>>? = null,
+    var getFavoriteMenuByIdResult: Result<Menu?>? = null,
     var isFavoriteResult: Result<Boolean>? = null,
     var addFavoriteResult: Result<Unit> = Result.success(Unit),
     var removeFavoriteResult: Result<Unit> = Result.success(Unit),
 ) : FavoriteRepository {
     private val stored = favorites.toMutableList()
-    var addedMenu: Menu? = null
+    var addedMenuId: String? = null
     var removedMenuId: String? = null
 
-    override suspend fun getFavorites(): Result<List<FavoriteMenu>> =
-        getFavoritesResult ?: Result.success(stored.toList())
+    override suspend fun getFavoriteMenus(): Result<List<Menu>> =
+        getFavoriteMenusResult ?: Result.success(stored.toList())
 
-    override suspend fun getFavoriteByMenuId(menuId: String): Result<FavoriteMenu?> =
-        getFavoriteByMenuIdResult ?: Result.success(stored.firstOrNull { it.menuId == menuId })
+    override suspend fun getFavoriteMenuById(menuId: String): Result<Menu?> =
+        getFavoriteMenuByIdResult ?: Result.success(stored.firstOrNull { it.id == menuId })
 
     override suspend fun isFavorite(menuId: String): Result<Boolean> =
-        isFavoriteResult ?: Result.success(stored.any { it.menuId == menuId })
+        isFavoriteResult ?: Result.success(stored.any { it.id == menuId })
 
-    override suspend fun addFavorite(menu: Menu): Result<Unit> {
-        addedMenu = menu
-        if (addFavoriteResult.isSuccess && stored.none { it.menuId == menu.id }) {
+    override suspend fun addFavorite(menuId: String): Result<Unit> {
+        addedMenuId = menuId
+        if (addFavoriteResult.isSuccess && stored.none { it.id == menuId }) {
             stored.add(
-                FavoriteMenu(
-                    id = "fav-${menu.id}",
-                    menuId = menu.id,
-                    menuName = menu.name,
-                    standName = menu.stand,
-                    price = menu.price,
-                    category = menu.category,
-                    description = menu.description,
-                    imageUri = menu.imageUri,
+                Menu(
+                    id = menuId,
+                    name = "Menu $menuId",
+                    stand = "Stand",
+                    price = "Rp10.000",
+                    category = "Makanan",
                 ),
             )
         }
@@ -216,8 +222,36 @@ class FakeFavoriteRepository(
     override suspend fun removeFavorite(menuId: String): Result<Unit> {
         removedMenuId = menuId
         if (removeFavoriteResult.isSuccess) {
-            stored.removeAll { it.menuId == menuId }
+            stored.removeAll { it.id == menuId }
         }
         return removeFavoriteResult
     }
+}
+
+class FakeOrderRepository(
+    var orders: List<OrderSummary> = emptyList(),
+    var getOrdersResult: Result<List<OrderSummary>>? = null,
+    var placeOrderResult: Result<Unit> = Result.success(Unit),
+    var updateOrderStatusResult: Result<Unit> = Result.success(Unit),
+) : OrderRepository {
+    var lastPlacedMenuId: String? = null
+    var lastPlacedQuantity: Int? = null
+    var lastPlacedNotes: String? = null
+
+    override suspend fun placeOrder(
+        menuId: String,
+        quantity: Int,
+        notes: String,
+    ): Result<Unit> {
+        lastPlacedMenuId = menuId
+        lastPlacedQuantity = quantity
+        lastPlacedNotes = notes
+        return placeOrderResult
+    }
+
+    override suspend fun getOrders(): Result<List<OrderSummary>> =
+        getOrdersResult ?: Result.success(orders)
+
+    override suspend fun updateOrderStatus(orderId: String, status: String): Result<Unit> =
+        updateOrderStatusResult
 }
