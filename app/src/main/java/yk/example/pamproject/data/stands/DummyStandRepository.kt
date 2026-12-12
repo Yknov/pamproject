@@ -1,8 +1,8 @@
 package yk.example.pamproject.data.stands
 
+import yk.example.pamproject.domain.common.UserFacingException
 import yk.example.pamproject.domain.stands.model.Stand
 import yk.example.pamproject.domain.stands.repository.StandRepository
-import yk.example.pamproject.domain.common.UserFacingException
 
 class DummyStandRepository : StandRepository {
 
@@ -28,7 +28,7 @@ class DummyStandRepository : StandRepository {
         val duplicate = stands.firstOrNull {
             it.name.equals(name, ignoreCase = true) && it.id != stand.id
         }
-        if (duplicate != null) error("Nama stand \"$name\" sudah digunakan.")
+        if (duplicate != null) throw UserFacingException("Nama stand \"$name\" sudah digunakan.")
 
         val saved = Stand(
             id = stand.id.takeIf { it.isNotBlank() } ?: nextId(),
@@ -56,9 +56,21 @@ class DummyStandRepository : StandRepository {
         const val DEFAULT_STAND = "Stand"
 
         fun initialStands() = listOf(
-            Stand(id = "1", name = "Warung Bu Rini"),
-            Stand(id = "2", name = "Mie Pak Darto"),
-            Stand(id = "3", name = "Kedai Segar"),
+            Stand(
+                id = "1",
+                name = "Warung Bu Rini",
+                description = "Menyediakan aneka masakan rumahan, nasi campur, dan lauk pauk hangat."
+            ),
+            Stand(
+                id = "2",
+                name = "Mie Pak Darto",
+                description = "Spesialis mie ayam, bakso urat, dan pangsit kuah."
+            ),
+            Stand(
+                id = "3",
+                name = "Kedai Segar",
+                description = "Aneka minuman dingin, jus buah segar, dan camilan ringan."
+            ),
         )
     }
 }

@@ -2,11 +2,13 @@ package yk.example.pamproject.ui.stands.list
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import yk.example.pamproject.domain.stands.model.Stand
 import yk.example.pamproject.domain.stands.repository.StandRepository
 import yk.example.pamproject.ui.util.userMessage
 
@@ -17,29 +19,21 @@ class StandListViewModel(
     private val _uiState = MutableStateFlow(StandListUiState())
     val uiState: StateFlow<StandListUiState> = _uiState.asStateFlow()
 
+    private var allStands: List<Stand> = emptyList()
+    private var loadJob: Job? = null
+
     fun load() {
-        fetchStands()
-    }
-
-    fun onQueryChange(value: String) {
-        _uiState.update { it.copy(query = value) }
-        fetchStands()
-    }
-
-    private fun fetchStands() {
-        val query = _uiState.value.query.trim()
-        viewModelScope.launch {
+        loadJob?.cancel()
+        loadJob = viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, errorMessage = null) }
             standRepository.getStands()
                 .onSuccess { stands ->
+                    allStands = stands
+                    val currentQuery = _uiState.value.query
                     _uiState.update {
                         it.copy(
                             isLoading = false,
-                            stands = stands.filter { stand ->
-                                query.isBlank() ||
-                                    stand.name.contains(query, ignoreCase = true) ||
-                                    stand.description.contains(query, ignoreCase = true)
-                            },
+                            stands = filterStands(allStands, currentQuery),
                         )
                     }
                 }
@@ -51,6 +45,24 @@ class StandListViewModel(
                         )
                     }
                 }
+        }
+    }
+
+    fun onQueryChange(value: String) {
+        _uiState.update {
+            it.copy(
+                query = value,
+                stands = filterStands(allStands, value),
+            )
+        }
+    }
+
+    private fun filterStands(source: List<Stand>, rawQuery: String): List<Stand> {
+        val query = rawQuery.trim()
+        if (query.isBlank()) return source
+        return source.filter { stand ->
+            stand.name.contains(query, ignoreCase = true) ||
+                    stand.description.contains(query, ignoreCase = true)
         }
     }
 }

@@ -22,19 +22,21 @@ class StandDetailViewModel(
     private val _effect = Channel<StandDetailEffect>(Channel.BUFFERED)
     val effect = _effect.receiveAsFlow()
 
-    private var loadedId: String? = null
-
     fun load(standId: String) {
-        if (standId.isBlank() || loadedId == standId) return
-        loadedId = standId
+        if (standId.isBlank()) {
+            _uiState.update { it.copy(isLoading = false, errorMessage = "ID stand tidak valid.") }
+            return
+        }
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, errorMessage = null) }
             standRepository.getStands()
                 .onSuccess { stands ->
+                    val found = stands.firstOrNull { stand -> stand.id == standId }
                     _uiState.update {
                         it.copy(
                             isLoading = false,
-                            stand = stands.firstOrNull { stand -> stand.id == standId },
+                            stand = found,
+                            errorMessage = if (found == null) "Data stand tidak ditemukan." else null,
                         )
                     }
                 }
