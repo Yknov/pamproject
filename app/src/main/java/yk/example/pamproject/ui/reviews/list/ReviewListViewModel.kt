@@ -20,8 +20,16 @@ class ReviewListViewModel(
     private var loadedMenuId: String? = null
 
     fun load(menuId: String, menuName: String = "") {
-        if (loadedMenuId == menuId) return
         loadedMenuId = menuId
+        fetch(menuId, menuName)
+    }
+
+    fun refresh() {
+        val menuId = loadedMenuId ?: _uiState.value.menuId
+        fetch(menuId, _uiState.value.menuName)
+    }
+
+    private fun fetch(menuId: String, menuName: String = "") {
         viewModelScope.launch {
             _uiState.update {
                 it.copy(

@@ -4,9 +4,13 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import yk.example.pamproject.ui.auth.LoginViewModel
 import yk.example.pamproject.ui.auth.RegisterViewModel
+import yk.example.pamproject.ui.canteen_pay.balance.BalanceViewModel
+import yk.example.pamproject.ui.canteen_pay.detail.MutationDetailViewModel
+import yk.example.pamproject.ui.canteen_pay.top_up.TopUpViewModel
 import yk.example.pamproject.ui.catalog.detail.CatalogDetailViewModel
 import yk.example.pamproject.ui.catalog.form.CatalogFormViewModel
 import yk.example.pamproject.ui.catalog.list.CatalogListViewModel
+import yk.example.pamproject.ui.favorites.list.FavoritesListViewModel
 import yk.example.pamproject.ui.home.admin.AdminHomeViewModel
 import yk.example.pamproject.ui.home.user.UserHomeViewModel
 import yk.example.pamproject.ui.profile.EditProfileViewModel
@@ -35,16 +39,20 @@ class CanteenViewModelFactory(
         AdminHomeViewModel::class.java -> AdminHomeViewModel(
             container.catalogRepository,
             container.reviewRepository,
+            container.orderRepository,
         )
         CatalogListViewModel::class.java -> CatalogListViewModel(container.catalogRepository)
         CatalogDetailViewModel::class.java -> CatalogDetailViewModel(
             container.catalogRepository,
             container.reviewRepository,
+            container.favoriteRepository,
+            container.orderRepository,
         )
         CatalogFormViewModel::class.java -> CatalogFormViewModel(
             container.catalogRepository,
             container.standRepository,
         )
+        FavoritesListViewModel::class.java -> FavoritesListViewModel(container.favoriteRepository)
         StandListViewModel::class.java -> StandListViewModel(container.standRepository)
         StandDetailViewModel::class.java -> StandDetailViewModel(container.standRepository)
         StandFormViewModel::class.java -> StandFormViewModel(container.standRepository)
@@ -56,6 +64,9 @@ class CanteenViewModelFactory(
         )
         ProfileViewModel::class.java -> ProfileViewModel(container.profileRepository)
         EditProfileViewModel::class.java -> EditProfileViewModel(container.profileRepository)
+        BalanceViewModel::class.java -> BalanceViewModel(container.balanceRepository)
+        TopUpViewModel::class.java -> TopUpViewModel(container.balanceRepository)
+        MutationDetailViewModel::class.java -> MutationDetailViewModel(container.balanceRepository)
         else -> error("ViewModel tidak terdaftar: ${modelClass.name}")
     } as T
 }

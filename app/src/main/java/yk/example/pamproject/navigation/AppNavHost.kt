@@ -1,6 +1,7 @@
 package yk.example.pamproject.navigation
 
 import android.net.Uri
+import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,6 +17,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -32,6 +34,12 @@ import yk.example.pamproject.ui.auth.LoginViewModel
 import yk.example.pamproject.ui.auth.RegisterEffect
 import yk.example.pamproject.ui.auth.RegisterScreen
 import yk.example.pamproject.ui.auth.RegisterViewModel
+import yk.example.pamproject.ui.canteen_pay.balance.BalanceScreen
+import yk.example.pamproject.ui.canteen_pay.balance.BalanceViewModel
+import yk.example.pamproject.ui.canteen_pay.detail.MutationDetailScreen
+import yk.example.pamproject.ui.canteen_pay.detail.MutationDetailViewModel
+import yk.example.pamproject.ui.canteen_pay.top_up.TopUpScreen
+import yk.example.pamproject.ui.canteen_pay.top_up.TopUpViewModel
 import yk.example.pamproject.ui.catalog.detail.CatalogDetailEffect
 import yk.example.pamproject.ui.catalog.detail.CatalogDetailScreen
 import yk.example.pamproject.ui.catalog.detail.CatalogDetailViewModel
@@ -40,6 +48,8 @@ import yk.example.pamproject.ui.catalog.form.CatalogFormScreen
 import yk.example.pamproject.ui.catalog.form.CatalogFormViewModel
 import yk.example.pamproject.ui.catalog.list.CatalogListScreen
 import yk.example.pamproject.ui.catalog.list.CatalogListViewModel
+import yk.example.pamproject.ui.favorites.list.FavoritesListScreen
+import yk.example.pamproject.ui.favorites.list.FavoritesListViewModel
 import yk.example.pamproject.ui.components.CanteenNavItem
 import yk.example.pamproject.ui.components.InfoPanel
 import yk.example.pamproject.ui.home.admin.AdminHomeScreen
@@ -80,6 +90,8 @@ fun AppNavHost(
     val userNav = listOf(
         CanteenNavItem("Beranda", AppDestination.UserHome),
         CanteenNavItem("Menu", AppDestination.Catalog),
+        CanteenNavItem("Favorit", AppDestination.Favorites),
+        CanteenNavItem("Saldo", AppDestination.Balance),
         // CanteenNavItem("Stand", AppDestination.StandList),
         // CanteenNavItem("Ulasan", AppDestination.Reviews),
         CanteenNavItem("Profil", AppDestination.Profile),
@@ -237,6 +249,7 @@ fun AppNavHost(
                     uiState = uiState,
                     navItems = adminNav,
                     onNavigate = navigate,
+                    onUpdateOrderStatus = viewModel::updateOrderStatus,
                 )
             }
             composable(AppDestination.Profile.name) {
@@ -299,12 +312,101 @@ fun AppNavHost(
                     onSave = viewModel::onSaveClick,
                 )
             }
-            composable(AppDestination.Catalog.name) {
-                val viewModel: CatalogListViewModel = viewModel(factory = factory)
+            composable(AppDestination.Balance.name) {
+                val viewModel: BalanceViewModel = viewModel(factory = factory)
                 val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
                 LaunchedEffect(Unit) {
                     viewModel.load()
+                }
+
+                BalanceScreen(
+                    uiState = uiState,
+                    navItems = navItems,
+                    selectedDestination = AppDestination.Balance,
+                    onNavigate = navigate,
+                    onTopUpClick = {
+                        navController.navigate(AppDestination.TopUp.name) {
+                            launchSingleTop = true
+                        }
+                    },
+                    onTransactionClick = { transactionId ->
+                        navController.navigate(
+                            detailRoute(AppDestination.MutationDetail, transactionId),
+                        )
+                    },
+                    onRetry = viewModel::load,
+                )
+            }
+            composable(
+                route = "${AppDestination.MutationDetail.name}/{transactionId}",
+                arguments = listOf(navArgument("transactionId") { type = NavType.StringType }),
+            ) { entry ->
+                val transactionId = entry.arguments?.getString("transactionId").orEmpty()
+                val viewModel: MutationDetailViewModel = viewModel(factory = factory)
+                val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+                LaunchedEffect(transactionId) {
+                    viewModel.load(transactionId)
+                }
+
+                MutationDetailScreen(
+                    uiState = uiState,
+                    onBack = {
+                        if (!navController.popBackStack()) {
+                            navController.navigate(AppDestination.Balance.name) {
+                                launchSingleTop = true
+                            }
+                        }
+                    },
+                    onRetry = { viewModel.load(transactionId) },
+                )
+            }
+            composable(AppDestination.TopUp.name) {
+                val viewModel: TopUpViewModel = viewModel(factory = factory)
+                val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+                val context = LocalContext.current
+
+                LaunchedEffect(uiState.isSuccess) {
+                    if (uiState.isSuccess) {
+                        viewModel.consumeSuccess()
+                        Toast.makeText(context, "Top up berhasil", Toast.LENGTH_SHORT).show()
+                        if (!navController.popBackStack()) {
+                            navController.navigate(AppDestination.Balance.name) {
+                                launchSingleTop = true
+                            }
+                        }
+                    }
+                }
+
+                TopUpScreen(
+                    uiState = uiState,
+                    onAmountChange = viewModel::onAmountChange,
+                    onQuickAmountClick = viewModel::onQuickAmountClick,
+                    onMethodChange = viewModel::onMethodChange,
+                    onSubmitClick = viewModel::onSubmitClick,
+                    onBack = {
+                        if (!navController.popBackStack()) {
+                            navController.navigate(AppDestination.Balance.name) {
+                                launchSingleTop = true
+                            }
+                        }
+                    },
+                )
+            }
+            composable(AppDestination.Catalog.name) { entry ->
+                val viewModel: CatalogListViewModel = viewModel(factory = factory)
+                val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+                val refresh by entry.savedStateHandle.getStateFlow("refresh", false).collectAsStateWithLifecycle()
+
+                LaunchedEffect(Unit) {
+                    viewModel.load()
+                }
+                LaunchedEffect(refresh) {
+                    if (refresh) {
+                        viewModel.load()
+                        entry.savedStateHandle["refresh"] = false
+                    }
                 }
 
                 CatalogListScreen(
@@ -330,9 +432,16 @@ fun AppNavHost(
                 val dish = entry.arguments?.getString("dish").orEmpty()
                 val viewModel: CatalogDetailViewModel = viewModel(factory = factory)
                 val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+                val refresh by entry.savedStateHandle.getStateFlow("refresh", false).collectAsStateWithLifecycle()
 
                 LaunchedEffect(dish) {
                     viewModel.load(dish)
+                }
+                LaunchedEffect(refresh) {
+                    if (refresh) {
+                        viewModel.refresh()
+                        entry.savedStateHandle["refresh"] = false
+                    }
                 }
 
                 LaunchedEffect(viewModel) {
@@ -366,6 +475,10 @@ fun AppNavHost(
                         )
                     },
                     onDelete = viewModel::deleteMenu,
+                    onToggleFavorite = viewModel::toggleFavorite,
+                    onOrderQuantityChange = viewModel::onOrderQuantityChange,
+                    onOrderNotesChange = viewModel::onOrderNotesChange,
+                    onPlaceOrder = viewModel::placeOrder,
                 )
             }
             composable(
@@ -393,6 +506,7 @@ fun AppNavHost(
                     viewModel.effect.collect { effect ->
                         when (effect) {
                             CatalogFormEffect.Saved -> {
+                                navController.previousBackStackEntry?.savedStateHandle?.set("refresh", true)
                                 if (!navController.popBackStack()) {
                                     navController.navigate(fallbackRoute)
                                 }
@@ -408,7 +522,7 @@ fun AppNavHost(
                     onDescriptionChange = viewModel::onDescriptionChange,
                     onCategoryChange = viewModel::onCategoryChange,
                     onStandChange = viewModel::onStandChange,
-                    onImageSelected = viewModel::onImageSelected,
+                    onImagePicked = viewModel::onImagePicked,
                     onImageCleared = viewModel::onImageCleared,
                     onImageError = viewModel::onImageError,
                     onBack = {
@@ -417,6 +531,24 @@ fun AppNavHost(
                         }
                     },
                     onSave = viewModel::onSaveClick,
+                )
+            }
+            composable(AppDestination.Favorites.name) {
+                val viewModel: FavoritesListViewModel = viewModel(factory = factory)
+                val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+                LaunchedEffect(Unit) {
+                    viewModel.load()
+                }
+
+                FavoritesListScreen(
+                    uiState = uiState,
+                    navItems = userNav,
+                    selectedDestination = AppDestination.Favorites,
+                    onNavigate = navigate,
+                    onOpenMenu = { menuName ->
+                        navController.navigate(detailRoute(AppDestination.CatalogDetail, menuName))
+                    },
                 )
             }
             composable(AppDestination.StandList.name) {
@@ -527,9 +659,16 @@ fun AppNavHost(
                 val menuName = entry.arguments?.getString("menuName").orEmpty()
                 val viewModel: ReviewListViewModel = viewModel(factory = factory)
                 val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+                val refresh by entry.savedStateHandle.getStateFlow("refresh", false).collectAsStateWithLifecycle()
 
                 LaunchedEffect(menuId, menuName) {
                     viewModel.load(menuId, menuName)
+                }
+                LaunchedEffect(refresh) {
+                    if (refresh) {
+                        viewModel.refresh()
+                        entry.savedStateHandle["refresh"] = false
+                    }
                 }
 
                 ReviewListScreen(
@@ -603,6 +742,7 @@ fun AppNavHost(
                     viewModel.effect.collect { effect ->
                         when (effect) {
                             ReviewFormEffect.Submitted -> {
+                                navController.previousBackStackEntry?.savedStateHandle?.set("refresh", true)
                                 if (!navController.popBackStack()) {
                                     navController.navigate(reviewsRoute(menuId))
                                 }
