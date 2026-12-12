@@ -8,6 +8,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -62,6 +66,16 @@ fun StandListScreen(
                     shape = RoundedCornerShape(14.dp),
                     label = { Text("Cari stand") },
                     singleLine = true,
+                    trailingIcon = {
+                        if (uiState.query.isNotEmpty()) {
+                            IconButton(onClick = { onQueryChange("") }) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Close,
+                                    contentDescription = "Hapus pencarian",
+                                )
+                            }
+                        }
+                    },
                 )
             }
             if (isAdmin) item { PrimaryAction("Tambah stand", onAddStand) }
@@ -78,13 +92,21 @@ fun StandListScreen(
                 item { InfoPanel("Gagal memuat stand", uiState.errorMessage) }
             } else if (uiState.stands.isEmpty()) {
                 item {
+                    val emptyMessage = when {
+                        uiState.query.isNotBlank() -> "Coba gunakan kata kunci pencarian lain."
+                        isAdmin -> "Belum ada stand terdaftar. Tekan \"Tambah stand\" untuk membuat baru."
+                        else -> "Belum ada stand kantin yang tersedia saat ini."
+                    }
                     EmptyState(
                         title = "Stand tidak ditemukan",
-                        message = "Coba kata kunci lain atau tambah stand baru.",
+                        message = emptyMessage,
                     )
                 }
             } else {
-                items(uiState.stands) { stand ->
+                items(
+                    items = uiState.stands,
+                    key = { stand -> stand.id },
+                ) { stand ->
                     ActionRow(
                         title = stand.name,
                         subtitle = stand.description.ifBlank { "Ketuk untuk lihat detail stand" },

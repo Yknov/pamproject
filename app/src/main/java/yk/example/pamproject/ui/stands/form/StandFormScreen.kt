@@ -8,8 +8,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -30,6 +30,8 @@ fun StandFormScreen(
     onBack: () -> Unit,
     onSave: () -> Unit,
 ) {
+    val isInputEnabled = !uiState.isLoading && !uiState.isSaving
+
     CanteenScaffold(
         title = if (uiState.isEditing) "Edit stand" else "Tambah stand",
         onBack = onBack,
@@ -52,6 +54,7 @@ fun StandFormScreen(
             OutlinedTextField(
                 value = uiState.name,
                 onValueChange = onNameChange,
+                enabled = isInputEnabled,
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(14.dp),
                 label = { Text("Nama stand") },
@@ -60,6 +63,7 @@ fun StandFormScreen(
             OutlinedTextField(
                 value = uiState.description,
                 onValueChange = onDescriptionChange,
+                enabled = isInputEnabled,
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(14.dp),
                 label = { Text("Deskripsi") },
