@@ -17,9 +17,21 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.AccountBalanceWallet
+import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.RestaurantMenu
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.Storefront
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -33,6 +45,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -79,10 +92,11 @@ fun CanteenScaffold(
                                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
                                     modifier = Modifier.semantics { contentDescription = "Kembali" },
                                 ) {
-                                    Text(
-                                        "‹",
-                                        style = MaterialTheme.typography.titleLarge,
-                                        color = MaterialTheme.colorScheme.primary,
+                                    Icon(
+                                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                        contentDescription = "Kembali",
+                                        modifier = Modifier.size(22.dp),
+                                        tint = MaterialTheme.colorScheme.primary,
                                     )
                                 }
                                 Spacer(Modifier.size(12.dp))
@@ -143,10 +157,9 @@ fun CanteenScaffold(
                                     selected = isSelected,
                                     onClick = { onNavigate(item.destination) },
                                     icon = {
-                                        Text(
-                                            text = navSymbolForDestination(item.destination),
-                                            style = MaterialTheme.typography.labelLarge,
-                                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                        Icon(
+                                            imageVector = navIconForDestination(item.destination),
+                                            contentDescription = null,
                                         )
                                     },
                                     label = {
@@ -174,13 +187,15 @@ fun CanteenScaffold(
     )
 }
 
-private fun navSymbolForDestination(destination: AppDestination): String = when (destination) {
-    AppDestination.UserHome, AppDestination.AdminHome -> "⌂"
-    AppDestination.Catalog -> "▤"
-    AppDestination.Favorites -> "♡"
-    AppDestination.Reviews -> "★"
-    AppDestination.Profile -> "●"
-    else -> "•"
+private fun navIconForDestination(destination: AppDestination): ImageVector = when (destination) {
+    AppDestination.UserHome, AppDestination.AdminHome -> Icons.Filled.Home
+    AppDestination.Catalog -> Icons.Filled.RestaurantMenu
+    AppDestination.Favorites -> Icons.Filled.Favorite
+    AppDestination.StandList -> Icons.Filled.Storefront
+    AppDestination.Reviews -> Icons.Filled.Star
+    AppDestination.Profile -> Icons.Filled.Person
+    AppDestination.Balance -> Icons.Filled.AccountBalanceWallet
+    else -> Icons.Filled.Info
 }
 
 @Composable
@@ -279,7 +294,7 @@ fun SectionHeading(title: String, action: String? = null, onAction: (() -> Unit)
 }
 
 @Composable
-fun ActionRow(title: String, subtitle: String? = null, trailing: String = "›", onClick: () -> Unit) {
+fun ActionRow(title: String, subtitle: String? = null, trailing: String = "", onClick: () -> Unit) {
     Surface(
         modifier = Modifier
             .fillMaxWidth()
@@ -336,10 +351,11 @@ fun ActionRow(title: String, subtitle: String? = null, trailing: String = "›",
                     shape = CircleShape,
                 ) {
                     Box(contentAlignment = Alignment.Center) {
-                        Text(
-                            text = trailing,
-                            style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.primary,
+                        Icon(
+                            imageVector = Icons.Filled.ChevronRight,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                            tint = MaterialTheme.colorScheme.primary,
                         )
                     }
                 }
@@ -362,9 +378,15 @@ fun ActionRow(title: String, subtitle: String? = null, trailing: String = "›",
 }
 
 @Composable
-fun PrimaryAction(label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun PrimaryAction(
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+) {
     Button(
         onClick = onClick,
+        enabled = enabled,
         modifier = modifier
             .fillMaxWidth()
             .height(52.dp),
@@ -407,11 +429,11 @@ fun InfoPanel(title: String, message: String) {
                 shape = CircleShape,
             ) {
                 Box(contentAlignment = Alignment.Center) {
-                    Text(
-                        text = "i",
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onTertiaryContainer,
+                    Icon(
+                        imageVector = Icons.Filled.Info,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp),
+                        tint = MaterialTheme.colorScheme.onTertiaryContainer,
                     )
                 }
             }

@@ -18,9 +18,12 @@ import androidx.compose.ui.unit.dp
 import yk.example.pamproject.navigation.AppDestination
 import yk.example.pamproject.ui.components.CanteenNavItem
 import yk.example.pamproject.ui.components.CanteenScaffold
+import yk.example.pamproject.ui.components.EmptyState
 import yk.example.pamproject.ui.components.InfoPanel
+import yk.example.pamproject.ui.components.LoadingIndicator
+import yk.example.pamproject.ui.components.PageIntro
+import yk.example.pamproject.ui.components.PrimaryAction
 import yk.example.pamproject.ui.components.SectionHeading
-import yk.example.pamproject.ui.favorites.FavoriteUiState
 import yk.example.pamproject.ui.favorites.components.FavoriteGridCard
 
 /**
@@ -29,18 +32,16 @@ import yk.example.pamproject.ui.favorites.components.FavoriteGridCard
  */
 @Composable
 fun FavoriteScreen(
-    uiState: FavoriteUiState,
+    uiState: FavoriteListUiState,
     navItems: List<CanteenNavItem>,
     selectedDestination: AppDestination,
     onNavigate: (AppDestination) -> Unit,
     onSelectCategory: (String) -> Unit,
     onOpenFavorite: (String) -> Unit,
-    onRemoveFavorite: (String) -> Unit,
+    onRemoveFavorite: (String, String) -> Unit,
+    onRetry: () -> Unit,
 ) {
-    val filteredFavorites = uiState.favorites.filter { item ->
-        uiState.selectedCategory == "Semua" ||
-            item.category.equals(uiState.selectedCategory, ignoreCase = true)
-    }
+    val filteredFavorites = uiState.filteredFavorites
 
     CanteenScaffold(
         title = "Menu favorit",
@@ -58,8 +59,15 @@ fun FavoriteScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             item(span = { GridItemSpan(maxLineSpan) }) {
+                PageIntro(
+                    title = "Favorit saya",
+                    description = "Simpan menu andalan kantin untuk pemesanan cepat kembali.",
+                )
+            }
+
+            item(span = { GridItemSpan(maxLineSpan) }) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf("Semua", "Makanan", "Minuman").forEach { category ->
+                    uiState.categories.forEach { category ->
                         FilterChip(
                             selected = uiState.selectedCategory == category,
                             onClick = { onSelectCategory(category) },
@@ -83,23 +91,46 @@ fun FavoriteScreen(
                 SectionHeading(title = "Menu tersimpan (${filteredFavorites.size})")
             }
 
-            if (filteredFavorites.isNotEmpty()) {
-                items(
-                    items = filteredFavorites,
-                    key = { it.id },
-                ) { favorite ->
-                    FavoriteGridCard(
-                        item = favorite,
-                        onClick = { onOpenFavorite(favorite.menuName) },
-                        onRemove = { onRemoveFavorite(favorite.menuName) },
-                    )
+            when {
+                uiState.isLoading -> {
+                    item(span = { GridItemSpan(maxLineSpan) }) {
+                        LoadingIndicator("Memuat menu favorit...")
+                    }
                 }
-            } else {
-                item(span = { GridItemSpan(maxLineSpan) }) {
-                    InfoPanel(
-                        title = "Belum ada menu favorit",
-                        message = "Simpan menu favorit Anda dari halaman detail katalog.",
-                    )
+
+                uiState.errorMessage != null -> {
+                    item(span = { GridItemSpan(maxLineSpan) }) {
+                        InfoPanel(
+                            title = "Gagal memuat favorit",
+                            message = uiState.errorMessage,
+                        )
+                    }
+                    item(span = { GridItemSpan(maxLineSpan) }) {
+                        PrimaryAction("Coba lagi", onRetry)
+                    }
+                }
+
+                filteredFavorites.isEmpty() -> {
+                    item(span = { GridItemSpan(maxLineSpan) }) {
+                        EmptyState(
+                            title = "Belum ada menu favorit",
+                            message = "Simpan menu favorit Anda dari halaman detail katalog.",
+                        )
+                    }
+                }
+
+                else -> {
+                    items(
+                        items = filteredFavorites,
+                        key = { it.menuId },
+                    ) { favorite ->
+                        FavoriteGridCard(
+                            item = favorite,
+                            isRemoving = uiState.removingMenuId == favorite.menuId,
+                            onClick = { onOpenFavorite(favorite.menuId) },
+                            onRemove = { onRemoveFavorite(favorite.menuId, favorite.menuName) },
+                        )
+                    }
                 }
             }
         }

@@ -11,27 +11,34 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.RestaurantMenu
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import java.util.Locale
 import yk.example.pamproject.navigation.AppDestination
-import yk.example.pamproject.ui.catalog.demoMenus
 import yk.example.pamproject.ui.components.ActionRow
 import yk.example.pamproject.ui.components.CanteenNavItem
 import yk.example.pamproject.ui.components.CanteenScaffold
+import yk.example.pamproject.ui.components.EmptyState
 import yk.example.pamproject.ui.components.InfoPanel
+import yk.example.pamproject.ui.components.LoadingIndicator
 import yk.example.pamproject.ui.components.PageIntro
 import yk.example.pamproject.ui.components.PrimaryAction
 import yk.example.pamproject.ui.components.SectionHeading
-import yk.example.pamproject.ui.reviews.demoReviews
 
 @Composable
 fun UserHomeScreen(
-    name: String,
+    uiState: UserHomeUiState,
     navItems: List<CanteenNavItem>,
     onNavigate: (AppDestination) -> Unit,
     onOpenMenu: (String) -> Unit = { onNavigate(AppDestination.CatalogDetail) },
@@ -51,7 +58,7 @@ fun UserHomeScreen(
         ) {
             item {
                 PageIntro(
-                    title = "Halo, ${name.substringBefore('@')}",
+                    title = "Halo, ${uiState.displayName.ifBlank { "Pengguna" }}",
                     description = "Jelajahi katalog menu kantin kampus dan lihat ulasan mahasiswa.",
                 )
             }
@@ -62,13 +69,15 @@ fun UserHomeScreen(
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     HomeStatCard(
-                        title = "${demoMenus.size} Menu",
+                        title = "${uiState.menuCount} Menu",
                         subtitle = "Tersedia di katalog",
+                        icon = Icons.Filled.RestaurantMenu,
                         modifier = Modifier.weight(1f),
                     )
                     HomeStatCard(
-                        title = "★ 4.8 / 5",
-                        subtitle = "${demoReviews.size} ulasan mahasiswa",
+                        title = "${String.format(Locale.US, "%.1f", uiState.averageRating)} / 5",
+                        subtitle = "${uiState.reviewCount} ulasan mahasiswa",
+                        icon = Icons.Filled.Star,
                         modifier = Modifier.weight(1f),
                     )
                 }
@@ -82,13 +91,34 @@ fun UserHomeScreen(
                 SectionHeading("Pilihan kantin", "Katalog", { onNavigate(AppDestination.Catalog) })
             }
 
-            items(demoMenus) { menu ->
-                ActionRow(
-                    title = menu.name,
-                    subtitle = "${menu.stand} · ${menu.category}",
-                    trailing = menu.price,
-                    onClick = { onOpenMenu(menu.name) },
-                )
+            when {
+                uiState.isLoading -> {
+                    item { LoadingIndicator("Memuat menu...") }
+                }
+
+                uiState.errorMessage != null -> {
+                    item { InfoPanel("Gagal memuat data", uiState.errorMessage) }
+                }
+
+                uiState.menus.isEmpty() -> {
+                    item {
+                        EmptyState(
+                            title = "Belum ada menu",
+                            message = "Menu kantin akan muncul setelah ditambahkan pengelola.",
+                        )
+                    }
+                }
+
+                else -> {
+                    items(uiState.menus) { menu ->
+                        ActionRow(
+                            title = menu.name,
+                            subtitle = "${menu.stand} · ${menu.category}",
+                            trailing = menu.price,
+                            onClick = { onOpenMenu(menu.name) },
+                        )
+                    }
+                }
             }
 
             item {
@@ -133,6 +163,7 @@ fun UserHomeScreen(
 private fun HomeStatCard(
     title: String,
     subtitle: String,
+    icon: ImageVector,
     modifier: Modifier = Modifier,
 ) {
     Surface(
@@ -146,12 +177,20 @@ private fun HomeStatCard(
             modifier = Modifier.padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.primary,
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    modifier = Modifier.padding(end = 6.dp),
+                    tint = MaterialTheme.colorScheme.primary,
+                )
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            }
             Text(
                 text = subtitle,
                 style = MaterialTheme.typography.bodySmall,

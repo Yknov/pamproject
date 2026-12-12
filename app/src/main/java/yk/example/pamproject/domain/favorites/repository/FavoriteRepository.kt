@@ -1,19 +1,19 @@
 package yk.example.pamproject.domain.favorites.repository
 
-import kotlinx.coroutines.flow.StateFlow
+import yk.example.pamproject.domain.catalog.model.Menu
 import yk.example.pamproject.domain.favorites.model.FavoriteMenu
 
 /**
  * Contract for managing the user's favorite menus (Read, Insert, Delete).
  */
 interface FavoriteRepository {
-    val favorites: StateFlow<List<FavoriteMenu>>
+    suspend fun getFavorites(): Result<List<FavoriteMenu>>
 
-    fun getFavorites(): List<FavoriteMenu>
+    suspend fun getFavoriteByMenuId(menuId: String): Result<FavoriteMenu?>
 
-    fun addFavorite(menu: FavoriteMenu)
+    suspend fun isFavorite(menuId: String): Result<Boolean>
 
-    fun removeFavorite(menuName: String)
+    suspend fun addFavorite(menu: Menu): Result<Unit>
 
-    fun isFavorite(menuName: String): Boolean
+    suspend fun removeFavorite(menuId: String): Result<Unit>
 }
